@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#101214">
   <meta name="robots" content="noindex">
   <title>Ren Wang · Selected Work</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=work-2">
   <script src="light-field.js" defer></script>
 </head>
 <body>
@@ -42,10 +42,18 @@
     </section>
 
     <section class="work" id="work" aria-labelledby="work-title">
-      <h2 id="work-title">Selected work</h2>
+      <div class="work-heading">
+        <h2 id="work-title">Selected work</h2>
+        <p>Project illustrations</p>
+      </div>
       <div class="projects">
         <article class="project project-laser">
-          <div class="project-art" aria-hidden="true"><i></i></div>
+          <div class="project-art" aria-hidden="true">
+            <div class="laser-readout">
+              <div class="laser-plot"><span>SPECTRUM</span><i></i></div>
+              <div class="laser-controls"><i></i><i></i><i></i></div>
+            </div>
+          </div>
           <div class="project-copy">
             <p class="organization">Block Engineering</p>
             <h3>Laser product interface</h3>
@@ -54,7 +62,13 @@
           </div>
         </article>
         <article class="project project-platform">
-          <div class="project-art" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="project-art" aria-hidden="true">
+            <div class="platform-diagram">
+              <div class="blueprint"><span>TEMPLATE</span><i></i><i></i><i></i></div>
+              <i class="diagram-route"></i>
+              <div class="platform-layout"><span>APP VIEW</span><i></i><i></i><i></i></div>
+            </div>
+          </div>
           <div class="project-copy">
             <p class="organization">Oracle Cloud</p>
             <h3>MAUI low-code UI platform</h3>
@@ -63,7 +77,15 @@
           </div>
         </article>
         <article class="project project-agent">
-          <div class="project-art" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="project-art" aria-hidden="true">
+            <div class="agent-diagram">
+              <span class="diagram-node">PR</span>
+              <i class="diagram-route"></i>
+              <span class="diagram-node agent-check">Guardrails</span>
+              <i class="diagram-route"></i>
+              <div class="agent-results"><span>Regressions</span><span>Impact</span></div>
+            </div>
+          </div>
           <div class="project-copy">
             <p class="organization">Oracle Cloud</p>
             <h3>MAUI Agents &amp; Guardrails</h3>
@@ -72,6 +94,28 @@
           </div>
         </article>
       </div>
+      <article class="project cloud-work">
+        <div class="project-copy">
+          <p class="organization">Oracle Cloud</p>
+          <h3>Cloud product interfaces</h3>
+          <p>Designed and built React front ends for Oracle Cloud’s Streaming, Logging, and Search products to improve observability and user workflows.</p>
+          <ul class="tags" aria-label="Areas of work"><li>React</li><li>Cloud console</li><li>Observability</li></ul>
+        </div>
+        <div class="cloud-illustration" aria-hidden="true">
+          <div class="cloud-panel">
+            <span>Streaming</span>
+            <div class="event-lanes"><i></i><i></i><i></i></div>
+          </div>
+          <div class="cloud-panel">
+            <span>Logging</span>
+            <div class="log-rows"><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="cloud-panel">
+            <span>Search</span>
+            <div class="search-rows"><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </article>
     </section>
   </main>
   <footer class="frame footer">
