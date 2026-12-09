@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Through a drop of water</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&display=swap" rel="stylesheet">
+  <style>
+    :root { --night: #0c1218; --ink: #ece7dc; --muted: #8e99a2; --rule: #26323c; --amber: #e2a65b; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--night); }
+    body {
+      color: var(--ink);
+      font: 400 1.25rem/1.7 'Newsreader', Georgia, serif;
+      font-optical-sizing: auto;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* everything inside .page is refracted, so it carries its own opaque background and colour */
+    .page {
+      position: relative; min-height: 100svh; cursor: none; touch-action: pan-y;
+      background:
+        radial-gradient(40rem 30rem at 85% 8%, rgba(46, 128, 138, .35), transparent 70%),
+        radial-gradient(36rem 28rem at 8% 70%, rgba(170, 104, 44, .22), transparent 70%),
+        var(--night);
+      filter: url(#liquid);
+    }
+    article { position: relative; max-width: 36rem; margin: 0 auto; padding: 14vh 24px 16vh; }
+    h1 { margin: 0 0 .3em; font-size: clamp(3rem, 9vw, 5.6rem); line-height: .95; font-weight: 330; font-style: italic; letter-spacing: -0.025em; }
+    .dek { margin: 0 0 2.2em; font-size: 1.3rem; line-height: 1.45; color: var(--muted); font-style: italic; }
+    p { margin: 0 0 1.15em; hyphens: auto; }
+    .note { margin-top: 3em; padding-top: 1.1em; border-top: 1px solid var(--rule); font-size: 1rem; color: var(--muted); }
+
+    /* the glass itself: rim light, faint body and a soft shadow, drawn over the refracted page */
+    .glass {
+      position: fixed; left: 0; top: 0; width: 220px; height: 220px; margin: -110px 0 0 -110px;
+      border-radius: 50%; pointer-events: none; z-index: 5;
+      background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.015) 55%, rgba(255,255,255,.06) 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(255,255,255,.14),
+        inset 2px 3px 2px -2px rgba(255,255,255,.75),
+        inset -2px -3px 2px -2px rgba(255,255,255,.3),
+        inset 0 0 24px rgba(255,255,255,.05),
+        0 18px 40px -10px rgba(0,0,0,.55);
+      transition: opacity .3s;
+      will-change: transform;
+    }
+    .glass::before {
+      content: ''; position: absolute; inset: 0; border-radius: 50%;
+      background: conic-gradient(from 200deg, rgba(255,255,255,.85), rgba(255,255,255,0) 18%, rgba(255,255,255,0) 48%, rgba(255,255,255,.45) 58%, rgba(255,255,255,0) 72%, rgba(255,255,255,0) 92%, rgba(255,255,255,.85));
+      -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 1.5px), transparent);
+              mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 1.5px), transparent);
+    }
+    .glass > i {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: conic-gradient(from 30deg, rgba(255,90,120,.22), rgba(255,200,90,.16), rgba(90,220,200,.18), rgba(110,140,255,.22), rgba(255,90,120,.22));
+      -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 3px), transparent 100%);
+              mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 3px), transparent 100%);
+      mix-blend-mode: screen;
+    }
+    .glass::after {
+      content: ''; position: absolute; left: 18%; top: 9%; width: 38%; height: 18%; border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(255,255,255,.22), transparent);
+      transform: rotate(-24deg);
+    }
+    .glass.hidden { opacity: 0; }
+    @media (hover: none) { .page { cursor: auto; } }
+    @media (prefers-reduced-motion: reduce) { .page { filter: none; cursor: auto; } .glass { display: none; } }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="liquid" x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-color="rgb(128,128,128)" result="neutral"/>
+      <feImage id="lens" x="-999" y="-999" width="220" height="220" preserveAspectRatio="none" result="lens"/>
+      <feComposite in="lens" in2="neutral" operator="over" result="map"/>
+      <feDisplacementMap id="disp" in="SourceGraphic" in2="map" scale="84" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <div class="page" id="page">
+    <article>
+      <h1>Through a drop of water</h1>
+      <p class="dek">Why a little water on a page makes the words underneath swell and bend.</p>
+      <p>Look at a word through a drop of water and it grows. Nothing about the word has changed; the light has. It leaves the page, enters the curved surface of the drop, slows down and bends, and your eye traces it back to letters that seem larger and closer than they are.</p>
+      <p>Water slows light to about three quarters of its speed in air. Where the surface is flat, that only shifts things a little, which is why a pool always looks shallower than it is. Where the surface curves, as it does on a droplet, each ray bends by a different amount, and the drop becomes a lens.</p>
+      <p>People made use of this long before they could explain it. Around 1696 the English experimenter Stephen Gray set a single drop of water in a small hole in a brass plate and looked through it like a microscope, close enough to watch tiny creatures swimming inside the drop itself.</p>
+      <p>The edge is where a drop does its most interesting work. The surface curves fastest there, so light bends hardest, and whatever sits under the rim stretches outward and picks up a faint fringe of colour, because red and blue light don’t bend by quite the same amount.</p>
+      <p class="note">Move the pointer over the page to look through the glass. Click to give it a nudge.</p>
+    </article>
+  </div>
+  <div class="glass hidden" id="glass" aria-hidden="true"><i></i></div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  if (reduce.matches) return;
+  const page = document.getElementById('page');
+  const glass = document.getElementById('glass');
+  const lens = document.getElementById('lens');
+  const disp = document.getElementById('disp');
+
+  const D = 220, SCALE = 84;
+  const MAG = 1.38;          // gentle magnification across the middle
+  const BEZEL = 0.58;        // where the curved rim begins (fraction of the radius)
+
+  /* Bake one smooth displacement map. Inside the flat middle the page is
+     magnified evenly; across the rim the sample point eases out so content
+     stretches toward the edge, then returns to 1:1 right at the boundary. */
+  function bakeLens() {
+    const n = 320, c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'), img = g.createImageData(n, n);
+    const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const a = BEZEL / MAG, b = 0.86;
+    const sample = r => {
+      if (r <= BEZEL) return r / MAG;
+      const t = (r - BEZEL) / (0.97 - BEZEL);
+      if (t <= 1) {
+        // ease-out from the magnified middle toward the rim, matching the slope at the join
+        const s0 = 1 / MAG * (0.97 - BEZEL);
+        return a + s0 * t + (b - a - s0) * (1 - (1 - t) ** 3) * 0.999;
+      }
+      return b + (1 - b) * smooth(0.97, 1, r);
+    };
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const u = (x + .5) / n * 2 - 1, v = (y + .5) / n * 2 - 1, r = Math.hypot(u, v), i = (y * n + x) * 4;
+      if (r >= 1 || r === 0) { img.data[i] = img.data[i + 1] = img.data[i + 2] = 128; img.data[i + 3] = r >= 1 ? 0 : 255; continue; }
+      const s = sample(r), k = s / r - 1;
+      const dx = u * (D / 2) * k, dy = v * (D / 2) * k;
+      img.data[i] = Math.round(128 + dx / SCALE * 255);
+      img.data[i + 1] = Math.round(128 + dy / SCALE * 255);
+      img.data[i + 2] = 128;
+      img.data[i + 3] = Math.round(255 * (1 - smooth(0.985, 1, r)));
+    }
+    g.putImageData(img, 0, 0);
+    lens.setAttribute('href', c.toDataURL());
+  }
+
+  const pos = { x: 0, y: 0 }, vel = { x: 0, y: 0 }, target = { x: 0, y: 0 };
+  let sx = 1, sy = 1, svx = 0, svy = 0, pop = 0, popV = 0, raf = 0, last = 0, seen = false;
+
+  function park() {
+    const h = page.querySelector('h1').getBoundingClientRect();
+    target.x = h.left + Math.min(h.width * 0.6, 290);
+    target.y = h.top + h.height * 0.42;
+    if (!seen) { pos.x = target.x; pos.y = target.y; }
+  }
+
+  function frame(now) {
+    const dt = last ? Math.min((now - last) / 1000, 0.033) : 0.016; last = now;
+    vel.x += (-(pos.x - target.x) * 120 - vel.x * 18) * dt;
+    vel.y += (-(pos.y - target.y) * 120 - vel.y * 18) * dt;
+    pos.x += vel.x * dt; pos.y += vel.y * dt;
+    // a soft squash in the direction of travel, settling back to round
+    const gx = 1 + Math.min(Math.abs(vel.x) / 5000, 0.12) - Math.min(Math.abs(vel.y) / 9000, 0.06);
+    const gy = 1 + Math.min(Math.abs(vel.y) / 5000, 0.12) - Math.min(Math.abs(vel.x) / 9000, 0.06);
+    svx += ((gx - sx) * 220 - svx * 16) * dt; sx += svx * dt;
+    svy += ((gy - sy) * 220 - svy * 16) * dt; sy += svy * dt;
+    popV += (-pop * 260 - popV * 12) * dt; pop += popV * dt;
+
+    const w = D * sx * (1 + pop * 0.06), h = D * sy * (1 + pop * 0.06);
+    // the filter works in the page's own coordinates
+    const p = page.getBoundingClientRect();
+    lens.setAttribute('x', (pos.x - p.left - w / 2).toFixed(1));
+    lens.setAttribute('y', (pos.y - p.top - h / 2).toFixed(1));
+    lens.setAttribute('width', w.toFixed(1));
+    lens.setAttribute('height', h.toFixed(1));
+    const s = SCALE * (1 + pop * 0.5);
+    disp.setAttribute('scale', s.toFixed(2));
+    glass.style.transform = `translate(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px) scale(${(w / D).toFixed(3)}, ${(h / D).toFixed(3)})`;
+    raf = requestAnimationFrame(frame);
+  }
+
+  page.addEventListener('pointermove', e => { target.x = e.clientX; target.y = e.clientY; seen = true; glass.classList.remove('hidden'); });
+  page.addEventListener('pointerdown', e => { target.x = e.clientX; target.y = e.clientY; seen = true; popV += 6; });
+  page.addEventListener('pointerleave', () => { seen = false; park(); });
+  addEventListener('scroll', () => { if (!seen) park(); }, { passive: true });
+  addEventListener('resize', () => { if (!seen) park(); });
+
+  let visible = true;
+  const sync = () => { if (visible && !document.hidden) { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } } else { cancelAnimationFrame(raf); raf = 0; } };
+  document.addEventListener('visibilitychange', sync);
+  addEventListener('message', e => {
+    if (e.origin !== location.origin) return;
+    if (e.data === 'lab:pause') visible = false;
+    if (e.data === 'lab:play') visible = true;
+    sync();
+  });
+
+  bakeLens();
+  park();
+  document.fonts.ready.then(() => { if (!seen) park(); });
+  glass.classList.remove('hidden');
+  sync();
+})();
+</script>
+</body>
+</html>

@@ -3,409 +3,431 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>tern · ~/projects/checkout</title>
+  <title>platen · an AI assistant on paper</title>
   <meta name="robots" content="noindex">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Doto:wght@600;900&display=swap" rel="stylesheet">
   <style>
-    :root, [data-theme="dusk"] {
-      --bg: #17141f; --win: #1d1927; --bar: #241f31; --line: #312a42;
-      --text: #e9e4f4; --muted: #8e86a6; --dim: #5f5875;
-      --accent: #ff8a70; --ok: #8be0a4; --warn: #f6d27a; --info: #8fb7ff; --bad: #ff7a8a; --sel: #3a3150;
-      --code: #221d2e;
+    :root {
+      --L: 24px;                     /* one printed line; everything snaps to it */
+      --desk: #23211e;
+      --paper: #fbfbf6;
+      --bar: #e2eed8;
+      --ink: #2a2733;
+      --faint: #8d8a95;
+      --red: #c23b32;
+      --blue: #2453a6;
+      --plastic: #cfc8ba;
+      --plastic-dark: #a59d8d;
+      --housing: 92px;
+      --text-left: 132px;
     }
-    [data-theme="paper"] {
-      --bg: #dcdde3; --win: #f6f6f8; --bar: #e9e9ee; --line: #d3d3dc;
-      --text: #1e1d26; --muted: #6a6878; --dim: #9a98a8;
-      --accent: #c2410c; --ok: #15803d; --warn: #a16207; --info: #1d4ed8; --bad: #be123c; --sel: #dcd6f5;
-      --code: #ececf2;
-    }
-    [data-theme="phosphor"] {
-      --bg: #050805; --win: #081008; --bar: #0c180c; --line: #163016;
-      --text: #b8f5b0; --muted: #5fa35a; --dim: #3c6a39;
-      --accent: #e6ff8a; --ok: #8cff7a; --warn: #f0e070; --info: #7affd9; --bad: #ff8a7a; --sel: #1d3a1b;
-      --code: #0b160b;
-    }
+    [data-paper="bluebar"] { --bar: #dde8f4; }
+    [data-paper="plain"] { --bar: var(--paper); }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; }
-    body {
-      display: grid; place-items: center; padding: 3vh 3vw;
-      background: var(--bg); color: var(--text);
-      font: 400 14px/1.65 'Martian Mono', ui-monospace, monospace;
-      font-stretch: 87.5%;
-      transition: background .3s, color .3s;
-    }
-    ::selection { background: var(--sel); }
-    .window {
-      width: min(980px, 100%); height: min(720px, 94svh);
-      display: grid; grid-template-rows: auto 1fr auto;
-      background: var(--win); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
-      box-shadow: 0 40px 100px -30px rgba(0,0,0,.6);
-      transition: background .3s, border-color .3s;
-    }
-    .titlebar { display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: var(--bar); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
-    .titlebar .tab { padding: 2px 10px; border-radius: 6px; background: var(--win); color: var(--text); border: 1px solid var(--line); }
-    .titlebar .spacer { flex: 1; }
-    .titlebar kbd { font: inherit; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; }
+    body { background: radial-gradient(90% 70% at 50% 100%, #34302a, var(--desk)); color: var(--ink); font: 400 15px/var(--L) 'Courier Prime', 'Courier New', monospace; overflow: hidden; }
 
-    .screen { overflow-y: auto; padding: 18px 20px 8px; scroll-behavior: smooth; cursor: text; }
-    .screen::-webkit-scrollbar { width: 10px; } .screen::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; border: 3px solid var(--win); }
-    .line { white-space: pre-wrap; word-break: break-word; min-height: 1.65em; }
-    .muted { color: var(--muted); } .dim { color: var(--dim); } .accent { color: var(--accent); }
-    .ok { color: var(--ok); } .warn { color: var(--warn); } .info { color: var(--info); } .bad { color: var(--bad); }
-    .logo { color: var(--accent); font-weight: 600; line-height: 1.25; margin: 4px 0 10px; }
-    .prompt-echo { margin-top: 14px; }
-    .prompt-echo .cmd { color: var(--text); font-weight: 600; }
-    .reply { margin: 6px 0 4px; padding-left: 16px; border-left: 2px solid var(--line); }
-    .reply b { font-weight: 650; }
-    .reply code { padding: 1px 5px; border-radius: 4px; background: var(--code); color: var(--info); }
-    .reply pre { margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: var(--code); overflow-x: auto; white-space: pre; }
-    .reply pre code { padding: 0; background: none; color: var(--text); }
-    .tk-k { color: var(--accent); } .tk-s { color: var(--ok); } .tk-c { color: var(--dim); font-style: italic; } .tk-n { color: var(--warn); }
-    .tool { display: grid; grid-template-columns: auto auto 1fr; gap: 10px; align-items: baseline; margin: 2px 0; }
-    .tool .dot { color: var(--info); }
-    .tool .dot.done { color: var(--ok); }
-    .tool .name { font-weight: 650; min-width: 4.5em; }
-    .diff { margin: 4px 0 8px; padding: 8px 12px; border-radius: 8px; background: var(--code); white-space: pre; overflow-x: auto; }
-    .diff .add { color: var(--ok); } .diff .del { color: var(--bad); } .diff .hunk { color: var(--info); }
-    .spinner { color: var(--info); }
-    .suggest { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
-    .suggest button {
-      font: inherit; font-size: 12.5px; color: var(--text); background: transparent; cursor: pointer;
-      border: 1px dashed var(--line); border-radius: 6px; padding: 3px 10px;
+    .feed { position: fixed; left: 0; right: 0; top: 0; bottom: var(--housing); overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: thin; scrollbar-color: #4a453d transparent; }
+    .paper {
+      position: relative; margin: auto auto 0; width: min(940px, 100%);
+      padding: calc(var(--L) * 2) 64px 0 var(--text-left);
+      background: repeating-linear-gradient(to bottom, var(--bar) 0 calc(var(--L) * 3), var(--paper) calc(var(--L) * 3) calc(var(--L) * 6));
+      box-shadow: 0 0 60px rgba(0,0,0,.45);
+      transition: background .3s;
     }
-    .suggest button:hover { border-style: solid; border-color: var(--accent); color: var(--accent); }
-    .cursor-blink { display: inline-block; width: .6em; height: 1.15em; vertical-align: -0.2em; background: var(--accent); animation: blink 1s steps(1) infinite; }
-    @keyframes blink { 50% { opacity: 0; } }
+    /* tractor-feed strips with sprocket holes, separated by perforations */
+    .paper::before, .paper::after {
+      content: ''; position: absolute; top: 0; bottom: 0; width: 38px; background-color: var(--paper);
+      background-image: radial-gradient(circle at 19px 24px, var(--desk) 0 5.5px, #0000 6px);
+      background-size: 38px calc(var(--L) * 2);
+    }
+    .paper::before { left: 0; border-right: 1.5px dashed #cfcbbf; }
+    .paper::after { right: 0; border-left: 1.5px dashed #cfcbbf; }
+    .torn { position: absolute; left: 0; right: 0; top: -9px; height: 10px; background: var(--paper); clip-path: polygon(0 100%, 3% 30%, 6% 90%, 9% 20%, 12% 80%, 15% 40%, 18% 100%, 21% 20%, 24% 70%, 27% 30%, 30% 90%, 33% 10%, 36% 80%, 39% 40%, 42% 100%, 45% 30%, 48% 70%, 51% 10%, 54% 90%, 57% 40%, 60% 100%, 63% 20%, 66% 80%, 69% 30%, 72% 90%, 75% 10%, 78% 70%, 81% 40%, 84% 100%, 87% 20%, 90% 80%, 93% 30%, 96% 90%, 100% 100%); }
 
-    .input-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; position: relative; }
-    .ps1 { white-space: nowrap; }
-    .ps1 .user { color: var(--ok); } .ps1 .path { color: var(--info); } .ps1 .arrow { color: var(--accent); }
+    #out { position: relative; }
+    .ln { position: relative; min-height: var(--L); white-space: pre-wrap; word-break: break-word; text-shadow: 0 0 .7px currentColor; }
+    .ln.new { animation: feed .12s ease-out; }
+    @keyframes feed { from { transform: translateY(calc(var(--L) * 0.5)); opacity: .2; } }
+    .faint { color: var(--faint); } .red { color: var(--red); } .blue { color: var(--blue); }
+    b, .bold { font-weight: 700; }
+    .ln code { text-decoration: underline dotted var(--faint); text-underline-offset: 4px; }
+    .indent { padding-left: 4ch; }
+    .banner { font: 900 72px/calc(var(--L) * 3) 'Doto', 'Courier Prime', monospace; letter-spacing: .04em; text-shadow: none; }
+    .menu-item { cursor: pointer; }
+    .menu-item:hover .opt { text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 4px; }
+
+    /* rubber stamps in the left margin */
+    .stamp {
+      position: absolute; right: calc(100% + 22px); top: -1px;
+      padding: 0 7px; line-height: 22px; border: 2px solid var(--red); border-radius: 3px;
+      color: var(--red); font-weight: 700; font-size: 13px; letter-spacing: .12em;
+      transform: rotate(-5deg); opacity: .85; mix-blend-mode: multiply; text-shadow: none; white-space: nowrap;
+      animation: thunk .28s cubic-bezier(.2, 1.6, .4, 1);
+    }
+    .stamp.ok { position: relative; right: auto; top: 0; display: inline-block; margin-left: 18px; color: #2e7d4f; border-color: #2e7d4f; transform: rotate(4deg); }
+    @keyframes thunk { from { transform: scale(1.6) rotate(-12deg); opacity: 0; } }
+
+    .input-line { display: flex; white-space: normal; }
+    .prompt { white-space: pre; font-weight: 700; }
     .field { position: relative; flex: 1; min-width: 0; }
-    #cmd {
-      width: 100%; font: inherit; color: var(--text); background: transparent; border: 0; outline: none; padding: 0;
-      caret-color: transparent;
-    }
-    .ghost-text { position: absolute; left: 0; top: 0; pointer-events: none; color: var(--dim); white-space: pre; overflow: hidden; }
+    #cmd { width: 100%; font: inherit; color: var(--ink); background: transparent; border: 0; outline: none; padding: 0; caret-color: transparent; text-shadow: 0 0 .7px currentColor; }
+    .ghost-text { position: absolute; left: 0; top: 0; pointer-events: none; color: #b6b3bb; white-space: pre; }
     .ghost-text .typed { visibility: hidden; }
-    .block-caret { position: absolute; top: .15em; width: .62em; height: 1.2em; background: var(--accent); pointer-events: none; animation: blink 1s steps(1) infinite; }
-    .busy .block-caret, .busy .ghost-text { display: none; }
-    #cmd:not(:focus) ~ .block-caret { background: transparent; outline: 1px solid var(--accent); animation: none; }
+    .busy .input-line { display: none; }
+    .measure { position: absolute; visibility: hidden; white-space: pre; }
 
-    .status {
-      display: flex; align-items: stretch; font-size: 12px; background: var(--bar); border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden;
+    /* the print head rides a rail along the line being printed; it doubles as the cursor */
+    .rail { position: fixed; left: 0; right: 0; bottom: var(--housing); height: 0; pointer-events: none; z-index: 3; }
+    .head {
+      position: absolute; bottom: -12px; left: 0; width: 22px; height: 42px; margin-left: 1px;
+      background: linear-gradient(#3b3732, #1d1b18); border-radius: 4px 4px 2px 2px;
+      box-shadow: 0 6px 12px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.15);
+      transition: transform .09s linear;
     }
-    .status span { padding: 5px 12px; border-right: 1px solid var(--line); color: var(--muted); }
-    .status .mode { background: var(--accent); color: var(--win); font-weight: 700; border: 0; }
-    .status .grow { flex: 1; border-right: 0; }
-    .status .ok { color: var(--ok); }
-    .measure { position: absolute; visibility: hidden; white-space: pre; font: inherit; }
+    .head::before { content: ''; position: absolute; left: 4px; right: 4px; top: 6px; height: 14px; border-radius: 2px; background: repeating-linear-gradient(90deg, #121110 0 2px, #2c2925 2px 4px); }
+    .head::after { content: ''; position: absolute; left: -6px; right: -6px; bottom: 0; height: 10px; background: var(--red); opacity: .85; border-radius: 1px; }
+    .head.seek { animation: seek 1.1s ease-in-out infinite alternate; transition: none; }
+    @keyframes seek { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
 
-    @media (max-width: 640px) {
-      body { padding: 0; font-size: 12.5px; }
-      .window { height: 100svh; border-radius: 0; border: 0; }
-      .titlebar .hide-sm, .status .hide-sm { display: none; }
-      .screen { padding: 14px 12px 6px; }
-      .ps1 .path { display: none; }
+    /* printer housing */
+    .housing {
+      position: fixed; left: 0; right: 0; bottom: 0; height: var(--housing); z-index: 2;
+      display: flex; align-items: center; gap: 24px; padding: 18px max(24px, calc(50% - 470px)) 10px;
+      background: linear-gradient(var(--plastic), #bdb5a6 70%, var(--plastic-dark));
+      border-top: 1px solid #8f8778;
+      box-shadow: inset 0 10px 0 -2px #e3ddd2, inset 0 12px 0 #8f8778, 0 -14px 24px rgba(0,0,0,.35);
+      color: #5e574b; font-size: 12.5px; cursor: text;
+    }
+    .housing .brand { font: 900 26px/1 'Doto', monospace; color: #6f675a; text-shadow: 0 1px 0 #e6e0d6, 0 -1px 0 #9a9283; letter-spacing: .06em; }
+    .housing .model { margin-left: -16px; align-self: flex-end; padding-bottom: 6px; }
+    .housing .keys { flex: 1; text-align: center; }
+    .housing kbd { font: inherit; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #e3ddd2; box-shadow: 0 1px 0 #8f8778; }
+    .leds { display: flex; gap: 16px; }
+    .led { display: grid; justify-items: center; gap: 4px; font-size: 10.5px; letter-spacing: .08em; }
+    .led i { width: 9px; height: 9px; border-radius: 50%; background: #6d6658; box-shadow: inset 0 1px 1px rgba(0,0,0,.4); }
+    .led.on i { background: #5fd17a; box-shadow: 0 0 8px #5fd17a; }
+    .led.amber.on i { background: #ffb43b; box-shadow: 0 0 8px #ffb43b; animation: blink .5s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: .25; } }
+
+    .tear { animation: tear .55s cubic-bezier(.5, 0, .9, .4) forwards; transform-origin: 30% 100%; }
+    @keyframes tear { to { transform: translateY(-120%) rotate(-6deg); opacity: 0; } }
+
+    @media (max-width: 720px) {
+      body { font-size: 13px; }
+      :root { --L: 22px; --housing: 76px; --text-left: 46px; }
+      .paper { padding-right: 34px; }
+      .paper::before, .paper::after { width: 22px; background-image: radial-gradient(circle at 11px 22px, var(--desk) 0 4px, #0000 4.5px); background-size: 22px calc(var(--L) * 2); }
+      .stamp { position: static; display: inline-block; margin-right: 8px; transform: rotate(-3deg); line-height: 16px; font-size: 11px; }
+      .banner { font-size: 44px; line-height: calc(var(--L) * 2); }
+      .housing .keys, .housing .model { display: none; }
+      .housing { justify-content: space-between; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .screen { scroll-behavior: auto; }
-      .block-caret, .cursor-blink { animation: none; }
+      .ln.new, .stamp, .tear { animation: none; }
+      .head { transition: none; }
+      .head.seek, .led.amber.on i { animation: none; }
     }
   </style>
 </head>
-<body data-theme="dusk">
-  <div class="window" role="application" aria-label="tern, an AI coding assistant in a terminal">
-    <div class="titlebar">
-      <span class="tab">tern</span><span class="hide-sm">~/projects/checkout</span>
-      <span class="spacer"></span>
-      <span class="hide-sm"><kbd>Tab</kbd> complete <kbd>↑</kbd> history <kbd>Ctrl</kbd>+<kbd>C</kbd> stop</span>
-    </div>
-    <div class="screen" id="screen" aria-live="polite">
+<body data-paper="greenbar">
+  <div class="feed" id="feed" role="log" aria-live="polite" aria-label="platen printout">
+    <div class="paper" id="paper">
+      <div class="torn" aria-hidden="true"></div>
       <div id="out"></div>
-      <div class="input-row" id="input-row">
-        <label class="ps1" for="cmd"><span class="user">you</span><span class="muted">@</span><span class="path">checkout</span> <span class="arrow">❯</span></label>
+      <div class="ln input-line" id="input-line">
+        <label class="prompt" for="cmd">you&gt; </label>
         <div class="field">
-          <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command">
+          <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type a command or a question">
           <div class="ghost-text" id="ghost" aria-hidden="true"></div>
-          <span class="block-caret" id="caret" aria-hidden="true"></span>
           <span class="measure" id="measure" aria-hidden="true"></span>
         </div>
       </div>
     </div>
-    <div class="status" aria-hidden="true">
-      <span class="mode" id="mode">READY</span>
-      <span class="hide-sm">main ✓</span>
-      <span class="grow" id="hint">type help, or just ask a question</span>
-      <span class="hide-sm" id="tokens">0 tokens</span>
-      <span>tern-2 <span class="ok">●</span></span>
-    </div>
   </div>
+  <div class="rail" aria-hidden="true"><div class="head" id="head"></div></div>
+  <footer class="housing" id="housing">
+    <span class="brand">platen</span><span class="model">AI-1</span>
+    <span class="keys"><kbd>Tab</kbd> complete &nbsp; <kbd>↑</kbd> history &nbsp; <kbd>Ctrl</kbd>+<kbd>C</kbd> stop &nbsp; <kbd>Ctrl</kbd>+<kbd>L</kbd> tear off</span>
+    <span class="leds" aria-hidden="true">
+      <span class="led on"><i></i>POWER</span>
+      <span class="led amber" id="busy-led"><i></i>BUSY</span>
+      <span class="led on"><i></i>PAPER</span>
+    </span>
+  </footer>
 
 <script>
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const $ = id => document.getElementById(id);
-  const out = $('out'), screen = $('screen'), cmd = $('cmd'), ghost = $('ghost'), caret = $('caret'), measure = $('measure');
-  const row = $('input-row'), modeEl = $('mode'), hint = $('hint'), tokensEl = $('tokens');
+  const out = $('out'), feed = $('feed'), paper = $('paper'), cmd = $('cmd'), ghost = $('ghost'), measure = $('measure');
+  const head = $('head'), busyLed = $('busy-led');
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const sleep = ms => new Promise(r => setTimeout(r, reduce.matches ? Math.min(ms, 30) : ms));
-  let busy = false, abort = null, tokens = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, reduce.matches ? Math.min(ms, 20) : ms));
+  let busy = false, abort = null;
   const history = []; let hIndex = -1;
 
-  /* ---------- output helpers ---------- */
-  function line(html = '', cls = '') { const d = document.createElement('div'); d.className = 'line ' + cls; d.innerHTML = html; out.appendChild(d); scroll(); return d; }
-  function scroll() { screen.scrollTop = screen.scrollHeight; }
-  function setMode(m, h) { modeEl.textContent = m; if (h) hint.textContent = h; }
+  /* ---------- the print head ---------- */
+  const textLeft = () => paper.getBoundingClientRect().left + parseFloat(getComputedStyle(paper).paddingLeft);
+  function moveHeadTo(x) { head.classList.remove('seek'); head.style.transform = `translateX(${Math.round(x)}px)`; }
+  function headAfter(node) {
+    const r = document.createRange(); r.selectNodeContents(node);
+    const rects = [...r.getClientRects()].filter(q => q.width > 0);
+    const last = rects[rects.length - 1];
+    moveHeadTo(last ? last.right : textLeft());
+  }
+  function headAtCaret() {
+    if (busy) return;
+    const pos = cmd.selectionStart ?? cmd.value.length;
+    measure.textContent = cmd.value.slice(0, pos);
+    moveHeadTo(cmd.getBoundingClientRect().left + measure.offsetWidth - cmd.scrollLeft);
+  }
+  function seek() {
+    const p = paper.getBoundingClientRect();
+    head.style.setProperty('--from', textLeft() + 'px');
+    head.style.setProperty('--to', (p.right - 90) + 'px');
+    head.classList.add('seek');
+  }
 
-  // tiny markdown: **bold**, `code`, ``` fences with light highlighting
+  /* ---------- printing ---------- */
+  function feedToBottom() { feed.scrollTop = feed.scrollHeight; }
+  function ln(html = '', cls = '') {
+    const d = document.createElement('div'); d.className = 'ln new ' + cls; d.innerHTML = html;
+    out.appendChild(d); feedToBottom(); return d;
+  }
+  function stamp(el, word, ok = false) { el.insertAdjacentHTML(ok ? 'beforeend' : 'afterbegin', `<span class="stamp${ok ? ' ok' : ''}" aria-hidden="true">${word}</span>`); }
+
   function highlight(code) {
     return esc(code)
-      .replace(/(\/\/.*)$/gm, '<span class="tk-c">$1</span>')
-      .replace(/(&quot;.*?&quot;|'[^']*?'|`[^`]*?`)/g, '<span class="tk-s">$1</span>')
-      .replace(/\b(const|let|await|async|return|if|else|function|import|from|export|new|true|false|null)\b/g, '<span class="tk-k">$1</span>')
-      .replace(/\b(\d+)\b/g, '<span class="tk-n">$1</span>');
+      .replace(/(\/\/.*)$/gm, '<span class="faint">$1</span>')
+      .replace(/\b(const|let|await|async|return|if|else|function|import|from|export|new)\b/g, '<b>$1</b>');
   }
-  function md(text) {
-    const parts = text.split('```');
-    return parts.map((p, i) => {
-      if (i % 2) { const body = p.replace(/^\w*\n/, ''); return `<pre><code>${highlight(body)}</code></pre>`; }
-      return esc(p).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
-    }).join('');
+  // **bold**, `code` and ``` fences, laid onto the paper grid
+  function render(text) {
+    return text.split('```').map((p, i) => i % 2
+      ? `<div class="indent">${highlight(p.replace(/^\w*\n/, '').replace(/\n$/, ''))}</div>`
+      : esc(p).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>')
+    ).join('');
   }
 
-  async function stream(text, el) {
+  async function print(text, el = ln()) {
     let shown = '';
     for (let i = 0; i < text.length;) {
       if (abort?.stopped) throw new Error('stopped');
-      const n = 1 + Math.floor(Math.random() * 4);
+      const n = 1 + Math.floor(Math.random() * 3);
       shown += text.slice(i, i + n); i += n;
-      tokens += 1; tokensEl.textContent = tokens.toLocaleString('en-US') + ' tokens';
-      el.innerHTML = md(shown) + '<span class="cursor-blink"></span>';
-      scroll();
-      await sleep(text[i - 1] === '\n' ? 60 : 12 + Math.random() * 22);
+      el.innerHTML = render(shown);
+      feedToBottom(); headAfter(el);
+      await sleep(text[i - 1] === '\n' ? 70 : 9 + Math.random() * 16);
     }
-    el.innerHTML = md(shown);
+    return el;
   }
 
-  async function think(label, ms) {
-    const frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
-    const el = line(`<span class="spinner">${frames[0]}</span> <span class="muted">${label}</span>`);
+  // while the model thinks, the head shuttles back and forth like a printer seeking
+  async function think(ms) {
+    busyLed.classList.add('on'); seek();
     const start = performance.now();
-    let f = 0;
-    while (performance.now() - start < ms) {
-      if (abort?.stopped) { el.remove(); throw new Error('stopped'); }
-      f = (f + 1) % frames.length;
-      el.firstChild.textContent = frames[f];
-      await sleep(80);
-    }
-    el.remove();
+    while (performance.now() - start < ms) { if (abort?.stopped) throw new Error('stopped'); await sleep(60); }
   }
 
-  async function tool(name, detail, result, ms = 700) {
-    const el = line(`<span class="dot">●</span><span class="name">${name}</span><span><span class="muted">${esc(detail)}</span></span>`, 'tool');
-    await think(`${name} ${detail}`.slice(0, 60), ms);
-    el.querySelector('.dot').classList.add('done');
-    if (result) el.lastChild.insertAdjacentHTML('beforeend', `  <span class="dim">${result}</span>`);
-    scroll();
+  async function tool(word, detail, result, ms = 700) {
+    const el = ln(`<span class="faint">${esc(detail)}</span>`);
+    stamp(el, word);
+    await think(ms);
+    if (result) { el.insertAdjacentHTML('beforeend', `  <span>${result}</span>`); headAfter(el); }
+    return el;
   }
 
-  /* ---------- scripted replies ---------- */
+  /* ---------- scripted answers ---------- */
   const ANSWERS = [
     {
       match: /refresh|token|auth|session/i,
-      think: 'reading the auth module',
-      tools: [['search', '"refreshToken" in src/', '6 matches in 3 files'], ['read', 'src/auth/session.ts', '148 lines']],
-      text: `Your app keeps two tokens. The **access token** is short-lived (15 minutes in \`session.ts\`) and goes on every request. The **refresh token** lives longer, sits in an httpOnly cookie, and is only ever sent to \`/auth/refresh\`.
+      tools: [['SEARCH', 'refreshToken in src/', '6 matches in 3 files'], ['READ', 'src/auth/session.ts', '148 lines']],
+      text: `Your app keeps two tokens. The **access token** is short-lived (15 minutes in \`session.ts\`) and goes out with every request. The **refresh token** lives longer, sits in an httpOnly cookie, and is only ever sent to \`/auth/refresh\`.
 
-When a request comes back 401, the client calls refresh once, swaps in the new access token, and replays the original request:
+When a request comes back 401, the client refreshes once, swaps in the new access token and replays the request:
 
 \`\`\`ts
 // src/auth/session.ts
 export async function withRefresh(request) {
   const res = await request();
   if (res.status !== 401) return res;
-  await refreshOnce();          // shared promise, so 5 failing calls trigger 1 refresh
+  await refreshOnce();   // shared, so 5 failing calls cause 1 refresh
   return request();
 }
 \`\`\`
-
-One thing to watch: \`refreshOnce\` never clears its cached promise after a failure, so a single network blip logs the user out until reload. Want me to fix that?`,
+One thing to watch: \`refreshOnce\` keeps its cached promise after a failure, so a single network blip logs the user out until they reload. Want me to fix that?`,
     },
-    {
-      match: /flaky|test|fix|bug|fail/i,
-      think: 'looking at the test run history',
-      run: true,
-    },
+    { match: /flaky|test|fix|bug|fail/i, run: true },
     {
       match: /regex|\^|\$|pattern/i,
-      think: 'parsing the expression',
       text: `Reading \`^(?=.*\\d).{8,}$\` left to right:
 
-**^** anchors at the start. **(?=.*\\d)** is a lookahead: somewhere ahead there must be a digit, but it doesn't consume anything. **.{8,}** then needs at least 8 characters of anything, and **$** anchors at the end.
+**^** anchors at the start. **(?=.*\\d)** looks ahead for a digit somewhere without consuming anything. **.{8,}** then needs at least eight characters, and **$** anchors at the end.
 
-So it accepts \`hunter42x\` and rejects \`password\` (no digit) and \`a1\` (too short). It doesn't check letters or symbols; add \`(?=.*[A-Za-z])\` if you need a letter too.`,
+So \`hunter42x\` passes, \`password\` fails (no digit) and \`a1\` fails (too short). Add \`(?=.*[A-Za-z])\` if a letter is required too.`,
     },
     {
       match: /.*/,
-      think: 'thinking',
-      text: `I'm a scripted demo, so I only know a few things about this repo. Try one of these:
+      text: `I'm a scripted demo, so I only know a few things about this repo. Type a number from the menu above, or try:
 
-  \`ask how do refresh tokens work here\`
-  \`run fix the flaky login test\`
-  \`ask explain ^(?=.*\\d).{8,}$\`
-
-Or type \`help\` to see every command.`,
+    ask how do refresh tokens work here
+    run fix the flaky login test
+    help`,
     },
   ];
 
   async function runTask() {
-    await tool('run', 'npm test -- login.spec.ts', '<span class="bad">1 failed</span>, 11 passed', 1100);
-    line(`<span class="bad">  ✕ redirects to /cart after login</span> <span class="dim">(timeout 5000ms)</span>`);
-    await tool('read', 'tests/login.spec.ts', '64 lines');
-    await tool('read', 'src/pages/login.tsx', '210 lines');
-    const r1 = line('', 'reply');
-    await stream(`The test clicks **Log in** and immediately checks the URL. The redirect waits for \`/api/cart\` to load first, which is slow on CI, so the check races it. I'll wait for navigation instead of sleeping.`, r1);
-    await tool('edit', 'tests/login.spec.ts', '<span class="ok">+4</span> <span class="bad">−2</span>');
-    const d = document.createElement('div'); d.className = 'diff';
-    d.innerHTML = `<span class="hunk">@@ -31,8 +31,9 @@ test('redirects to /cart after login'</span>
-   await page.fill('#email', user.email);
-   await page.fill('#password', user.password);
-<span class="del">-  await page.click('button[type=submit]');</span>
-<span class="del">-  await page.waitForTimeout(1000);</span>
-<span class="add">+  await Promise.all([</span>
-<span class="add">+    page.waitForURL('**/cart'),</span>
-<span class="add">+    page.click('button[type=submit]'),</span>
-<span class="add">+  ]);</span>
-   expect(page.url()).toContain('/cart');`;
-    out.appendChild(d); scroll();
-    await tool('run', 'npm test -- login.spec.ts --repeat-each=20', '<span class="ok">240 passed</span>', 1500);
-    const r2 = line('', 'reply');
-    await stream(`Fixed. The test now waits for the redirect itself, and it passed 20 runs in a row. I left the change unstaged so you can review it with \`git diff\`.`, r2);
+    await tool('RUN', 'npm test -- login.spec.ts', '<span class="red bold">1 failed</span>, 11 passed', 1200);
+    ln('<span class="red">    x redirects to /cart after login   (timeout 5000ms)</span>');
+    await tool('READ', 'tests/login.spec.ts', '64 lines');
+    await tool('READ', 'src/pages/login.tsx', '210 lines');
+    ln('');
+    await print(`The test clicks **Log in** and checks the URL straight away. The redirect waits for \`/api/cart\` first, which is slow on CI, so the check races it. I'll wait for the navigation instead of sleeping.`);
+    ln('');
+    await tool('EDIT', 'tests/login.spec.ts', '<span class="blue">+4</span> <span class="red">-2</span>');
+    const diff = [
+      ['faint', '@@ -31,8 +31,9 @@'],
+      ['', '     await page.fill(\'#password\', user.password);'],
+      ['red', '-    await page.click(\'button[type=submit]\');'],
+      ['red', '-    await page.waitForTimeout(1000);'],
+      ['blue', '+    await Promise.all(['],
+      ['blue', '+      page.waitForURL(\'**/cart\'),'],
+      ['blue', '+      page.click(\'button[type=submit]\'),'],
+      ['blue', '+    ]);'],
+      ['', '     expect(page.url()).toContain(\'/cart\');'],
+    ];
+    for (const [cls, text] of diff) {
+      if (abort?.stopped) throw new Error('stopped');
+      headAfter(ln(`<span class="${cls}">${esc(text)}</span>`, 'indent'));
+      await sleep(70);
+    }
+    ln('');
+    const done = await tool('RUN', 'npm test -- login.spec.ts --repeat-each=20', '<span class="bold">240 passed</span>', 1500);
+    stamp(done, 'PASSED', true);
+    ln('');
+    await print(`Fixed. The test waits for the redirect itself now and passed 20 runs in a row. The change is unstaged so you can review it with \`git diff\`.`);
   }
 
   /* ---------- commands ---------- */
   const COMMANDS = {
     help: 'list commands',
     ask: 'ask a question about the repo',
-    run: 'hand tern a task to carry out',
-    theme: 'switch theme: dusk, paper, phosphor',
-    history: 'show what you typed',
-    clear: 'clear the screen (Ctrl+L)',
+    run: 'hand platen a task to carry out',
+    paper: 'load different paper: greenbar, bluebar, plain',
+    history: 'reprint what you typed',
+    clear: 'tear off the printout (Ctrl+L)',
     whoami: 'show the current session',
   };
+  const MENU = [
+    ['ask how do refresh tokens work here', 'How do refresh tokens work here?'],
+    ['run fix the flaky login test', 'Fix the flaky login test'],
+    ['ask explain ^(?=.*\\d).{8,}$', 'Explain a password regex'],
+  ];
+
+  async function tearOff() {
+    if (!reduce.matches && out.children.length) { out.classList.add('tear'); await sleep(520); }
+    out.classList.remove('tear'); out.innerHTML = '';
+    headAtCaret();
+  }
 
   async function execute(raw) {
-    const input = raw.trim();
-    line(`<span class="ps1"><span class="user">you</span><span class="muted">@</span><span class="path">checkout</span> <span class="arrow">❯</span></span> <span class="cmd">${esc(input)}</span>`, 'prompt-echo');
+    let input = raw.trim();
+    ln(`<span class="bold">you&gt; </span>${esc(input)}`);
     if (!input) return;
     history.unshift(input); hIndex = -1;
-    const [head, ...rest] = input.split(/\s+/);
-    const arg = rest.join(' ');
-    const name = head.toLowerCase();
+    if (/^[1-3]$/.test(input)) input = MENU[Number(input) - 1][0];
+    const [first, ...rest] = input.split(/\s+/);
+    const name = first.toLowerCase(), arg = rest.join(' ');
 
-    if (name === 'help') {
-      Object.entries(COMMANDS).forEach(([k, v]) => line(`  <span class="accent">${k.padEnd(9)}</span><span class="muted">${v}</span>`));
-      line('  <span class="dim">Anything else is treated as a question.</span>');
-      return;
+    if (name === 'help') { Object.entries(COMMANDS).forEach(([k, v]) => ln(`<b>${k.padEnd(9)}</b><span class="faint">${v}</span>`, 'indent')); ln('<span class="faint">Anything else is treated as a question.</span>', 'indent'); return; }
+    if (name === 'clear') { await tearOff(); return; }
+    if (name === 'history') { history.slice(1).reverse().forEach((h, i) => ln(`<span class="faint">${String(i + 1).padStart(3)}</span>  ${esc(h)}`, 'indent')); return; }
+    if (name === 'whoami') { ln('you, on a demo session. Nothing typed here leaves this page.', 'indent'); return; }
+    if (name === 'paper') {
+      if (!['greenbar', 'bluebar', 'plain'].includes(arg)) { ln('<span class="red">paper needs one of: greenbar, bluebar, plain</span>', 'indent'); return; }
+      document.body.dataset.paper = arg; ln(`Loaded ${arg} paper.`, 'indent'); return;
     }
-    if (name === 'clear') { out.innerHTML = ''; return; }
-    if (name === 'history') { history.slice(1).reverse().forEach((h, i) => line(`  <span class="dim">${String(i + 1).padStart(3)}</span>  ${esc(h)}`)); return; }
-    if (name === 'whoami') { line('  <span class="muted">signed in as</span> you <span class="dim">(demo session, nothing leaves this page)</span>'); return; }
-    if (name === 'theme') {
-      const t = ['dusk', 'paper', 'phosphor'].includes(arg) ? arg : null;
-      if (!t) { line(`  <span class="warn">theme needs one of: dusk, paper, phosphor</span>`); return; }
-      document.body.dataset.theme = t; line(`  <span class="ok">✓</span> theme set to ${t}`); return;
-    }
-
     const question = (name === 'ask' || name === 'run') ? arg : input;
-    if (!question) { line(`  <span class="warn">${name} needs something to work on, for example:</span> ${name === 'run' ? 'run fix the flaky login test' : 'ask how do refresh tokens work here'}`); return; }
+    if (!question) { ln(`<span class="red">${name} needs something to work on, for example:</span> ${name === 'run' ? 'run fix the flaky login test' : 'ask how do refresh tokens work here'}`, 'indent'); return; }
+
     const a = ANSWERS.find(x => x.match.test(question));
-    busy = true; row.classList.add('busy'); abort = { stopped: false };
-    setMode('WORKING', 'Ctrl+C to stop');
+    busy = true; document.body.classList.add('busy'); abort = { stopped: false };
     try {
-      await think(a.think, 900);
-      if (a.run || (name === 'run' && a.run !== false && /test|fix|flaky/i.test(question))) await runTask();
+      await think(800);
+      if (a.run) await runTask();
       else {
-        for (const [n, d, r] of a.tools || []) await tool(n, d, r);
-        await stream(a.text, line('', 'reply'));
+        for (const [w, d, r] of a.tools || []) await tool(w, d, r);
+        if (a.tools) ln('');
+        await print(a.text);
       }
-    } catch (e) {
-      line('<span class="warn">^C</span> <span class="muted">stopped</span>');
+    } catch {
+      ln('<span class="red bold">^C</span> <span class="faint">stopped</span>');
     } finally {
-      busy = false; row.classList.remove('busy'); abort = null;
-      setMode('READY', 'type help, or just ask a question');
-      cmd.focus(); syncCaret();
+      busy = false; document.body.classList.remove('busy'); abort = null; busyLed.classList.remove('on');
+      ln('');
+      feedToBottom(); cmd.focus({ preventScroll: true }); syncInput();
     }
   }
 
-  /* ---------- input: block caret, ghost completion, history ---------- */
+  /* ---------- input ---------- */
   function completion() {
     const v = cmd.value;
     if (!v || v.includes(' ')) return '';
     const hit = Object.keys(COMMANDS).find(k => k.startsWith(v.toLowerCase()) && k !== v.toLowerCase());
     return hit ? hit.slice(v.length) : '';
   }
-  function syncCaret() {
-    const pos = cmd.selectionStart ?? cmd.value.length;
-    measure.textContent = cmd.value.slice(0, pos);
-    caret.style.left = Math.min(measure.offsetWidth - cmd.scrollLeft, cmd.clientWidth - 8) + 'px';
+  function syncInput() {
     const rest = completion();
     ghost.innerHTML = rest ? `<span class="typed">${esc(cmd.value)}</span>${esc(rest)}` : '';
+    headAtCaret();
   }
-  ['input', 'keyup', 'click', 'focus', 'blur'].forEach(ev => cmd.addEventListener(ev, syncCaret));
+  ['input', 'keyup', 'click', 'focus', 'select'].forEach(ev => cmd.addEventListener(ev, syncInput));
 
   cmd.addEventListener('keydown', async e => {
-    if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+    const key = e.key.toLowerCase();
+    if (e.ctrlKey && key === 'c') {
       if (busy && abort) { e.preventDefault(); abort.stopped = true; }
-      else if (!cmd.value || !window.getSelection().toString()) { e.preventDefault(); line(`<span class="ps1"><span class="arrow">❯</span></span> ${esc(cmd.value)}<span class="warn">^C</span>`, 'prompt-echo'); cmd.value = ''; syncCaret(); }
+      else if (!window.getSelection().toString()) { e.preventDefault(); ln(`<span class="bold">you&gt; </span>${esc(cmd.value)}<span class="red bold">^C</span>`); cmd.value = ''; syncInput(); }
       return;
     }
-    if (e.ctrlKey && e.key.toLowerCase() === 'l') { e.preventDefault(); out.innerHTML = ''; return; }
+    if (e.ctrlKey && key === 'l') { e.preventDefault(); tearOff(); return; }
     if (busy) { if (e.key === 'Enter') e.preventDefault(); return; }
-    if (e.key === 'Enter') { e.preventDefault(); const v = cmd.value; cmd.value = ''; syncCaret(); await execute(v); return; }
+    if (e.key === 'Enter') { e.preventDefault(); const v = cmd.value; cmd.value = ''; syncInput(); await execute(v); return; }
     if (e.key === 'Tab') {
       e.preventDefault();
       const rest = completion();
-      if (rest) { cmd.value += rest + ' '; }
-      else if (!cmd.value) line(`  <span class="dim">${Object.keys(COMMANDS).join('   ')}</span>`);
-      syncCaret(); return;
+      if (rest) cmd.value += rest + ' ';
+      else if (!cmd.value) ln(`<span class="faint">${Object.keys(COMMANDS).join('   ')}</span>`, 'indent');
+      syncInput(); return;
     }
-    if (e.key === 'ArrowUp') { e.preventDefault(); if (hIndex < history.length - 1) { hIndex++; cmd.value = history[hIndex]; } syncCaret(); return; }
-    if (e.key === 'ArrowDown') { e.preventDefault(); if (hIndex > 0) { hIndex--; cmd.value = history[hIndex]; } else { hIndex = -1; cmd.value = ''; } syncCaret(); return; }
-    if (e.key === 'Escape') { cmd.value = ''; syncCaret(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); if (hIndex < history.length - 1) cmd.value = history[++hIndex]; syncInput(); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (hIndex > 0) cmd.value = history[--hIndex]; else { hIndex = -1; cmd.value = ''; } syncInput(); return; }
+    if (e.key === 'Escape') { cmd.value = ''; syncInput(); }
   });
-  screen.addEventListener('click', e => { if (!window.getSelection().toString() && !e.target.closest('button')) cmd.focus(); });
+  // Ctrl+C still stops a reply while the input line is hidden
+  addEventListener('keydown', e => { if (busy && abort && e.ctrlKey && e.key.toLowerCase() === 'c' && document.activeElement !== cmd) { e.preventDefault(); abort.stopped = true; } });
+  feed.addEventListener('click', e => { if (!window.getSelection().toString() && !e.target.closest('.menu-item')) cmd.focus({ preventScroll: true }); });
+  $('housing').addEventListener('click', () => cmd.focus({ preventScroll: true }));
+  addEventListener('resize', () => busy ? seek() : headAtCaret());
 
-  /* ---------- boot ---------- */
+  /* ---------- job banner ---------- */
   async function boot() {
-    busy = true; row.classList.add('busy');
-    setMode('BOOT', 'starting');
-    const logo = line('', 'logo');
-    logo.textContent = [
-      ' ┌┬┐┌─┐┬─┐┌┐┌',
-      '  │ ├┤ ├┬┘│││',
-      '  ┴ └─┘┴└─┘└┘',
-    ].join('\n');
-    line('<span class="muted">tern 2.4.0, an assistant that lives in your terminal</span>');
-    await sleep(240);
-    for (const [label, val] of [['repo', 'checkout (main, clean)'], ['indexed', '1,284 files'], ['model', 'tern-2, 200k context']]) {
-      line(`<span class="ok">✓</span> <span class="muted">${label.padEnd(8)}</span>${val}`);
-      await sleep(180);
-    }
-    line('');
-    line('Ask anything about this codebase, or hand me a task. Try one:');
-    const s = document.createElement('div'); s.className = 'suggest';
-    [['ask how do refresh tokens work here', 'How do refresh tokens work here?'], ['run fix the flaky login test', 'Fix the flaky login test'], ['ask explain ^(?=.*\\d).{8,}$', 'Explain a regex']].forEach(([c, label]) => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-      b.addEventListener('click', () => { if (!busy) execute(c); });
-      s.appendChild(b);
+    busy = true; document.body.classList.add('busy');
+    ln('platen', 'banner');
+    const now = new Date();
+    ln(`<span class="faint">JOB 0042   USER you   REPO checkout (main, clean)   ${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}</span>`);
+    ln('');
+    await print('Ask anything about this codebase, or hand me a task. Type a number to start:');
+    MENU.forEach(([, label], i) => {
+      const el = ln(`  <b>${i + 1}</b>  <span class="opt">${label}</span>`, 'menu-item');
+      el.addEventListener('click', () => { if (!busy) execute(String(i + 1)); });
     });
-    out.appendChild(s);
-    busy = false; row.classList.remove('busy');
-    setMode('READY', 'type help, or just ask a question');
-    cmd.focus({ preventScroll: true }); syncCaret();
+    ln('');
+    busy = false; document.body.classList.remove('busy');
+    cmd.focus({ preventScroll: true }); syncInput();
   }
   boot();
 })();
