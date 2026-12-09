@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spring controls · Ren Wang Lab</title>
+  <meta name="robots" content="noindex">
+  <style>
+    html, body { margin: 0; height: 100%; background: #1a1d21; overflow: hidden; }
+    body { display: grid; place-items: center; font: 500 15px/1.4 system-ui, -apple-system, sans-serif; color: #ecebe6; -webkit-font-smoothing: antialiased; }
+    .board { display: grid; gap: 28px; justify-items: center; padding: 24px; }
+    .segmented { position: relative; display: flex; padding: 5px; border-radius: 999px; background: #262a30; box-shadow: inset 0 0 0 1px #343a41; }
+    .segmented button { position: relative; z-index: 1; border: 0; background: none; color: #a1a7ac; font: inherit; padding: 9px 20px; border-radius: 999px; cursor: pointer; transition: color .2s; }
+    .segmented button[aria-pressed="true"] { color: #1a1d21; }
+    .segmented button:focus-visible, .switch:focus-visible { outline: 2px solid #7da6ff; outline-offset: 3px; }
+    .pill { position: absolute; top: 5px; bottom: 5px; left: 0; border-radius: 999px; background: #ecebe6; transform-origin: center; }
+    .switches { display: flex; gap: 22px; }
+    .switch { --on: #6fe3a1; position: relative; width: 64px; height: 36px; border: 0; padding: 0; border-radius: 999px; background: #343a41; cursor: pointer; transition: background .25s; }
+    .switch[aria-checked="true"] { background: var(--on); }
+    .switch:nth-child(2) { --on: #ff8a4c; } .switch:nth-child(3) { --on: #c09bff; }
+    .knob { position: absolute; top: 4px; left: 4px; height: 28px; width: 28px; border-radius: 999px; background: #ecebe6; box-shadow: 0 2px 6px #0006; }
+    .card { touch-action: none; cursor: grab; user-select: none; width: 220px; padding: 16px 18px; border-radius: 14px; background: #262a30; box-shadow: inset 0 0 0 1px #3a4148, 0 14px 30px #0008; }
+    .card:active { cursor: grabbing; }
+    .card strong { display: block; font-size: 16px; } .card span { color: #a1a7ac; font-size: 13px; }
+    .card:focus-visible { outline: 2px solid #7da6ff; outline-offset: 3px; }
+    .credit, .hint { position: fixed; bottom: 16px; margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #a1a7ac; }
+    .credit { left: 20px; } .credit a { color: #ecebe6; } .hint { right: 20px; }
+    .embed .credit, .embed .hint { display: none; }
+    @media (max-height: 420px) { .board { gap: 18px; transform: scale(.78); } }
+  </style>
+</head>
+<body>
+  <div class="board">
+    <div class="segmented" role="group" aria-label="Range">
+      <span class="pill" aria-hidden="true"></span>
+      <button type="button" aria-pressed="true">Day</button>
+      <button type="button" aria-pressed="false">Week</button>
+      <button type="button" aria-pressed="false">Month</button>
+      <button type="button" aria-pressed="false">Year</button>
+    </div>
+    <div class="switches">
+      <button class="switch" role="switch" aria-checked="true" aria-label="Wi-Fi"><span class="knob"></span></button>
+      <button class="switch" role="switch" aria-checked="false" aria-label="Alerts"><span class="knob"></span></button>
+      <button class="switch" role="switch" aria-checked="true" aria-label="Sync"><span class="knob"></span></button>
+    </div>
+    <div class="card" tabindex="0" aria-label="Draggable card. Drag it and let go; it springs back.">
+      <strong>Drag this card</strong>
+      <span>Throw it and let go. It springs back.</span>
+    </div>
+  </div>
+  <p class="credit">Spring controls · <a href="../../">Ren Wang</a></p>
+  <p class="hint">Every motion here is a damped spring, integrated per frame.</p>
+<script>
+/* Spring controls — one tiny spring integrator drives every control.
+   Velocity feeds squash-and-stretch, so fast moves read as fast. */
+(() => {
+  const embedded = new URLSearchParams(location.search).has('embed');
+  if (embedded) document.documentElement.classList.add('embed');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  class Spring {
+    constructor(value, stiffness = 420, damping = 26) { this.x = value; this.v = 0; this.target = value; this.k = stiffness; this.c = damping; }
+    step(dt) {
+      if (reduce.matches) { this.x = this.target; this.v = 0; return; }
+      const steps = Math.ceil(dt / (1 / 240)), h = dt / steps;
+      for (let i = 0; i < steps; i++) { const a = -this.k * (this.x - this.target) - this.c * this.v; this.v += a * h; this.x += this.v * h; }
+    }
+    get settled() { return Math.abs(this.x - this.target) < .01 && Math.abs(this.v) < .01; }
+  }
+  const springs = new Set();
+  let raf = 0, last = 0;
+  function kick() { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } }
+  function tick(now) {
+    const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60; last = now;
+    let busy = false;
+    for (const s of springs) { s.step(dt); s.render(); if (!s.settled || s.held) busy = true; }
+    raf = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  // Segmented control: pill position and width are two springs; speed stretches it.
+  const seg = document.querySelector('.segmented'), pill = seg.querySelector('.pill');
+  const segButtons = [...seg.querySelectorAll('button')];
+  const geom = b => ({ x: b.offsetLeft, w: b.offsetWidth });
+  const pos = new Spring(geom(segButtons[0]).x, 380, 24), wid = new Spring(geom(segButtons[0]).w, 380, 30);
+  pos.render = () => {
+    const stretch = Math.min(Math.abs(pos.v) / 2200, .35);
+    pill.style.transform = `translateX(${pos.x}px) scaleX(${1 + stretch}) scaleY(${1 - stretch * .5})`;
+    pill.style.width = `${wid.x}px`;
+  };
+  wid.render = () => {};
+  springs.add(pos); springs.add(wid);
+  pos.render();
+  segButtons.forEach(b => b.addEventListener('click', () => {
+    segButtons.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    const g = geom(b); pos.target = g.x; wid.target = g.w; kick();
+  }));
+  addEventListener('resize', () => { const b = segButtons.find(o => o.getAttribute('aria-pressed') === 'true'); const g = geom(b); pos.x = pos.target = g.x; wid.x = wid.target = g.w; pos.render(); });
+
+  // Switches: knob travel plus a stretch while moving.
+  document.querySelectorAll('.switch').forEach(sw => {
+    const knob = sw.querySelector('.knob');
+    const on = () => sw.getAttribute('aria-checked') === 'true';
+    const s = new Spring(on() ? 1 : 0, 520, 28);
+    s.render = () => {
+      const stretch = Math.min(Math.abs(s.v) / 9, .5);
+      const extra = 28 * stretch;
+      knob.style.width = `${28 + extra}px`;
+      knob.style.transform = `translateX(${s.x * (28 - extra)}px)`;
+    };
+    springs.add(s); s.render();
+    sw.addEventListener('click', () => { sw.setAttribute('aria-checked', String(!on())); s.target = on() ? 1 : 0; kick(); });
+  });
+
+  // Draggable card: follows the pointer, then springs home with a tilt from velocity.
+  const card = document.querySelector('.card');
+  const cx = new Spring(0, 170, 14), cy = new Spring(0, 170, 14);
+  let drag = null;
+  cx.render = () => {
+    const tilt = Math.max(-18, Math.min(18, cx.v / 90));
+    card.style.transform = `translate(${cx.x}px, ${cy.x}px) rotate(${tilt}deg)`;
+  };
+  cy.render = () => {};
+  springs.add(cx); springs.add(cy);
+  card.addEventListener('pointerdown', e => {
+    card.setPointerCapture(e.pointerId);
+    drag = { sx: e.clientX - cx.x, sy: e.clientY - cy.y, lx: e.clientX, ly: e.clientY, lt: performance.now() };
+    cx.held = true;
+  });
+  card.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const now = performance.now(), dt = Math.max((now - drag.lt) / 1000, 1 / 240);
+    cx.v = (e.clientX - drag.lx) / dt; cy.v = (e.clientY - drag.ly) / dt;
+    cx.x = cx.target = e.clientX - drag.sx; cy.x = cy.target = e.clientY - drag.sy;
+    drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = now;
+    kick();
+  });
+  const release = () => { if (!drag) return; drag = null; cx.held = false; cx.target = 0; cy.target = 0; kick(); };
+  card.addEventListener('pointerup', release);
+  card.addEventListener('pointercancel', release);
+  card.addEventListener('keydown', e => {
+    const step = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key];
+    if (!step) return; e.preventDefault();
+    cx.v += step[0] * 30; cy.v += step[1] * 30; kick();
+  });
+})();
+</script>
+</body>
+</html>

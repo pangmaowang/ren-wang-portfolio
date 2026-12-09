@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Light field · Ren Wang Lab</title>
+  <meta name="robots" content="noindex">
+  <style>
+    html, body { margin: 0; height: 100%; background: #15181b; overflow: hidden; }
+    body { font: 14px/1.4 system-ui, sans-serif; color: #a1a7ac; cursor: crosshair; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .credit { position: fixed; left: 20px; bottom: 16px; }
+    .credit a { color: #ecebe6; }
+    .hint { position: fixed; right: 20px; bottom: 16px; }
+    .embed .credit, .embed .hint { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="field" aria-label="Interactive light field. Move the pointer to steer the focal point."></canvas>
+  <p class="credit">Light field · <a href="../../">Ren Wang</a></p>
+  <p class="hint">Move to steer the focus. Press and hold to tighten it.</p>
+<script>
+/* Light field — bezier beams converging on a focal point that follows the pointer.
+   Plain Canvas 2D, no dependencies. */
+(() => {
+  const canvas = document.getElementById('field');
+  const ctx = canvas.getContext('2d');
+  const embedded = new URLSearchParams(location.search).has('embed');
+  if (embedded) document.documentElement.classList.add('embed');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const home = { x: 0.6, y: 0.5 };
+  const target = { ...home }, focus = { ...home };
+  let w = 0, h = 0, t = 0, last = 0, raf = 0;
+  let squeeze = 0, squeezeTarget = 0;
+  let running = !reduce.matches;
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    const fx = focus.x * w, fy = focus.y * h;
+    const glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, Math.max(w, h) * 0.38);
+    glow.addColorStop(0, `rgba(255,150,80,${0.28 + squeeze * 0.2})`);
+    glow.addColorStop(1, 'rgba(255,150,80,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+
+    const count = 38;
+    const spread = 1 - squeeze * 0.7;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < count; i++) {
+      const r = i / (count - 1), a = r * Math.PI * 2;
+      const pulse = Math.sin(a * 2 + t * 1.25);
+      const sy = h * (0.05 + r * 0.9);
+      const ey = h * (0.5 + 0.44 * Math.sin(a + t * 0.42));
+      const hue = i % 9 === 0 ? 200 : 24 + 12 * pulse;
+      const g = ctx.createLinearGradient(0, sy, w, ey);
+      g.addColorStop(0, `hsla(${hue},95%,55%,.04)`);
+      g.addColorStop(0.45, `hsla(${hue},95%,62%,.34)`);
+      g.addColorStop(0.62, `hsla(${hue},98%,72%,.6)`);
+      g.addColorStop(1, `hsla(${hue},95%,60%,.06)`);
+      ctx.lineWidth = i % 7 === 0 ? 1.6 : 0.75;
+      ctx.strokeStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(-30, sy);
+      ctx.bezierCurveTo(w * 0.28, sy + h * 0.15 * pulse * spread,
+        fx - w * 0.12, fy + h * 0.08 * pulse * spread,
+        fx, fy + h * 0.04 * Math.sin(a + t) * spread);
+      ctx.bezierCurveTo(fx + w * 0.11, fy - h * 0.13 * pulse * spread,
+        w * 0.88, ey, w + 30, ey);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function frame(now) {
+    if (last) t += Math.min((now - last) / 1000, 0.05);
+    last = now;
+    focus.x += (target.x - focus.x) * 0.07;
+    focus.y += (target.y - focus.y) * 0.07;
+    squeeze += (squeezeTarget - squeeze) * 0.08;
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function sync() {
+    if (running && !document.hidden) { if (!raf) raf = requestAnimationFrame(frame); }
+    else { cancelAnimationFrame(raf); raf = 0; last = 0; }
+  }
+
+  addEventListener('pointermove', (e) => {
+    target.x = 0.2 + (e.clientX / w) * 0.6;
+    target.y = 0.15 + (e.clientY / h) * 0.7;
+    if (reduce.matches) { Object.assign(focus, target); draw(); }
+  });
+  addEventListener('pointerdown', () => { squeezeTarget = 1; });
+  addEventListener('pointerup', () => { squeezeTarget = 0; });
+  document.addEventListener('pointerleave', () => { Object.assign(target, home); squeezeTarget = 0; });
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return;
+    if (e.data === 'lab:pause') running = false;
+    if (e.data === 'lab:play') running = !reduce.matches;
+    sync();
+  });
+  reduce.addEventListener('change', () => { running = !reduce.matches; sync(); });
+  document.addEventListener('visibilitychange', sync);
+  addEventListener('resize', resize);
+  resize(); sync();
+})();
+</script>
+</body>
+</html>
