@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Theme picker · customizable select</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* every theme is four colours; the page restyles itself from whichever option is checked */
+    :root { --bg: #e9eef2; --surface: #ffffff; --ink: #14213d; --accent: #2563eb; --soft: #c9d6e3; --k: #9333ea; --s: #0f766e; --c: #64748b; }
+    body:has(option[value="dune"]:checked) { --bg: #f1e6d6; --surface: #fffaf2; --ink: #3b2414; --accent: #c2410c; --soft: #e2cfb3; --k: #9a3412; --s: #4d7c0f; --c: #a8a29e; }
+    body:has(option[value="orchard"]:checked) { --bg: #e8f0e3; --surface: #fbfdf9; --ink: #1f3b1a; --accent: #d9465f; --soft: #c8dbbd; --k: #be185d; --s: #15803d; --c: #78716c; }
+    body:has(option[value="midnight"]:checked) { --bg: #0f1020; --surface: #181a33; --ink: #e8e9ff; --accent: #8b9bff; --soft: #2b2e55; --k: #f472b6; --s: #5eead4; --c: #6b6f9c; }
+    body:has(option[value="ember"]:checked) { --bg: #1d1210; --surface: #2a1a16; --ink: #ffe9dc; --accent: #ff7849; --soft: #4a2e26; --k: #fbbf24; --s: #fca5a5; --c: #9b7b70; }
+    body:has(option[value="mono"]:checked) { --bg: #ededed; --surface: #fafafa; --ink: #111111; --accent: #111111; --soft: #d4d4d4; --k: #111111; --s: #525252; --c: #a3a3a3; }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100svh; display: grid; place-items: center; padding: 48px 20px;
+      background: var(--bg); color: var(--ink);
+      font: 450 16px/1.5 'Archivo', system-ui, sans-serif;
+      transition: background-color .45s, color .45s;
+    }
+    .wrap { width: min(760px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 40px; align-items: center; }
+    h1 { margin: 0 0 8px; font-size: clamp(2.4rem, 6vw, 3.6rem); line-height: .95; font-weight: 800; font-stretch: 118%; letter-spacing: -0.03em; }
+    .lede { margin: 0 0 26px; opacity: .72; max-width: 30ch; }
+    label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+
+    /* ---------- the select ---------- */
+    select, ::picker(select) { appearance: base-select; }
+    select {
+      width: 100%; font: inherit; color: var(--ink); cursor: pointer;
+      padding: 10px 14px; border: 1.5px solid var(--soft); border-radius: 14px; background: var(--surface);
+      box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 8px 24px -16px rgba(0,0,0,.35);
+      transition: border-color .2s, background-color .45s, color .45s;
+    }
+    select:hover { border-color: var(--accent); }
+    select:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 2px; }
+    select::picker-icon { content: ''; width: 10px; height: 10px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-3px); transition: transform .25s; opacity: .6; }
+    select:open::picker-icon { transform: rotate(-135deg) translateY(-1px); }
+
+    ::picker(select) {
+      position-area: block-end span-inline-end; position-try-fallbacks: flip-block;
+      margin: 8px 0; padding: 6px; border: 1.5px solid var(--soft); border-radius: 18px;
+      background: var(--surface); color: var(--ink);
+      box-shadow: 0 30px 60px -24px rgba(0,0,0,.45);
+      opacity: 0; transform: translateY(-6px) scale(.97); transform-origin: top center;
+      transition: opacity .2s, transform .28s cubic-bezier(.2, .9, .3, 1.2), display .28s allow-discrete, overlay .28s allow-discrete;
+    }
+    select:open::picker(select) { opacity: 1; transform: none; }
+    @starting-style { select:open::picker(select) { opacity: 0; transform: translateY(-6px) scale(.97); } }
+
+    option {
+      display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+      padding: 10px 12px; border-radius: 12px; cursor: pointer;
+      transition: background-color .15s;
+    }
+    option:hover, option:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); outline: none; }
+    option::checkmark { order: 3; content: '✓'; color: var(--accent); font-weight: 700; }
+    option:checked { font-weight: 650; }
+    /* options arrive one after another as the picker opens */
+    ::picker(select) option { opacity: 1; translate: 0 0; transition: opacity .25s, translate .35s cubic-bezier(.2, .9, .3, 1), background-color .15s; transition-delay: calc((sibling-index() - 1) * 30ms), calc((sibling-index() - 1) * 30ms), 0s; }
+    @starting-style { select:open option { opacity: 0; translate: 0 8px; } }
+    .sw { display: inline-grid; grid-template-columns: repeat(4, 12px); height: 26px; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+    .sw i { display: block; }
+    .name { display: block; }
+    .hint { display: block; font-size: 13px; opacity: .6; font-weight: 450; }
+    selectedcontent { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
+    selectedcontent .hint { display: none; }
+
+    /* ---------- the preview it restyles ---------- */
+    .editor { background: var(--surface); border-radius: 22px; padding: 18px 20px 22px; box-shadow: 0 40px 80px -40px rgba(0,0,0,.45); transition: background-color .45s; }
+    .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 13px; opacity: .7; }
+    .bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--soft); }
+    .bar span { margin-left: auto; }
+    pre { margin: 0; font: 400 14px/1.75 'JetBrains Mono', ui-monospace, monospace; white-space: pre-wrap; }
+    .k { color: var(--k); } .s { color: var(--s); } .c { color: var(--c); font-style: italic; } .a { color: var(--accent); font-weight: 600; }
+    .chip { display: inline-block; margin-top: 16px; padding: 7px 14px; border-radius: 999px; background: var(--accent); color: var(--surface); font-weight: 650; font-size: 14px; transition: background-color .45s, color .45s; }
+    .note { margin-top: 18px; font-size: 13px; opacity: .6; }
+
+    @media (max-width: 680px) { .wrap { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { *, ::picker(select) { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section>
+      <h1>Pick a theme</h1>
+      <p class="lede">A real <code>&lt;select&gt;</code>, styled with <code>appearance: base-select</code>. The whole page restyles from the checked option with <code>:has()</code>, no JavaScript.</p>
+      <label for="theme">Editor theme</label>
+      <select id="theme">
+        <button><selectedcontent></selectedcontent></button>
+        <option value="harbor" selected><span class="sw" aria-hidden="true"><i style="background:#e9eef2"></i><i style="background:#14213d"></i><i style="background:#2563eb"></i><i style="background:#9333ea"></i></span><span><span class="name">Harbor</span><span class="hint">Cool blues for long days</span></span></option>
+        <option value="dune"><span class="sw" aria-hidden="true"><i style="background:#f1e6d6"></i><i style="background:#3b2414"></i><i style="background:#c2410c"></i><i style="background:#4d7c0f"></i></span><span><span class="name">Dune</span><span class="hint">Warm sand and clay</span></span></option>
+        <option value="orchard"><span class="sw" aria-hidden="true"><i style="background:#e8f0e3"></i><i style="background:#1f3b1a"></i><i style="background:#d9465f"></i><i style="background:#15803d"></i></span><span><span class="name">Orchard</span><span class="hint">Leaf green, apple red</span></span></option>
+        <option value="midnight"><span class="sw" aria-hidden="true"><i style="background:#0f1020"></i><i style="background:#e8e9ff"></i><i style="background:#8b9bff"></i><i style="background:#f472b6"></i></span><span><span class="name">Midnight</span><span class="hint">Dark, with soft neon</span></span></option>
+        <option value="ember"><span class="sw" aria-hidden="true"><i style="background:#1d1210"></i><i style="background:#ffe9dc"></i><i style="background:#ff7849"></i><i style="background:#fbbf24"></i></span><span><span class="name">Ember</span><span class="hint">Dark, warm and glowing</span></span></option>
+        <option value="mono"><span class="sw" aria-hidden="true"><i style="background:#ededed"></i><i style="background:#111111"></i><i style="background:#525252"></i><i style="background:#a3a3a3"></i></span><span><span class="name">Mono</span><span class="hint">Just ink and paper</span></span></option>
+      </select>
+      <p class="note">In browsers without customizable select, this is an ordinary select and the themes still switch.</p>
+    </section>
+    <section class="editor" aria-label="Preview">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>themes.css</span></div>
+<pre><span class="c">/* the page reads its colours
+   from whichever option is checked */</span>
+<span class="k">body:has(option[value="dune"]:checked)</span> {
+  --bg: <span class="s">#f1e6d6</span>;
+  --ink: <span class="s">#3b2414</span>;
+  --accent: <span class="a">#c2410c</span>;
+}</pre>
+      <span class="chip">Save theme</span>
+    </section>
+  </main>
+</body>
+</html>

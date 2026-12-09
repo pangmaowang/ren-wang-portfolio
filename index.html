@@ -12,8 +12,8 @@
   <meta property="og:description" content="Frontend and full-stack engineer. Interfaces for physical products, software platforms, and AI-assisted engineering workflows.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=lab-2">
-  <script src="site.js?v=lab-2" defer></script>
+  <link rel="stylesheet" href="style.css?v=lab-3">
+  <script src="site.js?v=lab-3" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -60,6 +60,8 @@
             <button type="button" role="tab" aria-selected="false" data-lab="laser-dashboard" data-title="Inspection dashboard" data-vw="1280">Inspection dashboard</button>
             <button type="button" role="tab" aria-selected="false" data-lab="ai-shell" data-title="AI teletype" data-vw="980">AI teletype</button>
             <button type="button" role="tab" aria-selected="false" data-lab="water-lens" data-title="Liquid glass" data-vw="900">Liquid glass</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="infinite-gallery" data-title="Poster wall">Poster wall</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="custom-select" data-title="Theme picker" data-vw="900">Theme picker</button>
           </div>
           <a class="viewer-open" id="viewer-open" href="lab/light-field/">Open full screen</a>
         </figcaption>
@@ -234,7 +236,7 @@
     <section class="lab frame" id="lab" aria-labelledby="lab-title">
       <header class="section-heading">
         <h2 id="lab-title">Lab</h2>
-        <p>Front-end pieces built for fun and practice: 3D, pixel art, data-heavy dashboards, terminals, and type. Each one is a single page with no build step.</p>
+        <p>Front-end pieces built for fun and practice: 3D, pixel art, data-heavy dashboards, terminals, shaders, and new CSS. Each one is a single page with no build step.</p>
       </header>
       <ul class="lab-grid">
         <li class="lab-item lab-feature">
@@ -289,6 +291,24 @@
             <p>Bezier beams that converge on a focal point you steer. Press and hold to tighten the beam.</p>
             <ul class="tags" aria-label="Techniques"><li>Canvas 2D</li></ul>
             <div class="lab-actions"><button type="button" data-play="light-field">Play in viewer</button><a href="lab/light-field/">Open full screen</a></div>
+          </div>
+        </li>
+        <li class="lab-item">
+          <div class="lab-preview"><iframe data-src="lab/infinite-gallery/?embed" title="Poster wall preview" tabindex="-1" loading="lazy"></iframe></div>
+          <div class="lab-copy">
+            <h3>Poster wall</h3>
+            <p>An endless, draggable wall of generated posters drawn by a single WebGL shader. The wall bows away at the edges, splits into colour when you fling it, and flattens when you click a poster to bring it close.</p>
+            <ul class="tags" aria-label="Techniques"><li>WebGL</li><li>GLSL</li><li>Inertia</li></ul>
+            <div class="lab-actions"><button type="button" data-play="infinite-gallery">Play in viewer</button><a href="lab/infinite-gallery/">Open full screen</a></div>
+          </div>
+        </li>
+        <li class="lab-item">
+          <div class="lab-preview"><iframe data-src="lab/custom-select/?embed" title="Theme picker preview" tabindex="-1" loading="lazy" data-vw="900"></iframe></div>
+          <div class="lab-copy">
+            <h3>Theme picker</h3>
+            <p>A real select element styled with appearance: base-select, with swatches in every option and a picker that opens with a staggered entrance. The whole page restyles from the checked option using :has(), with no JavaScript.</p>
+            <ul class="tags" aria-label="Techniques"><li>Customizable select</li><li>CSS :has()</li><li>@starting-style</li></ul>
+            <div class="lab-actions"><button type="button" data-play="custom-select">Play in viewer</button><a href="lab/custom-select/">Open full screen</a></div>
           </div>
         </li>
       </ul>
