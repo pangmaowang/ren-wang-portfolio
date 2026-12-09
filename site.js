@@ -31,6 +31,8 @@
     fit(frame);
     frame.title = `${tab.dataset.title} experiment`;
     openLink.href = `lab/${lab}/`;
+    const pen = document.getElementById('viewer-codepen');
+    if (tab.dataset.codepen) { pen.href = tab.dataset.codepen; pen.hidden = false; } else pen.hidden = true;
   }
 
   tabs.forEach((tab, i) => {

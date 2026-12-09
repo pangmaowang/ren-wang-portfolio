@@ -24,8 +24,8 @@
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://pangmaowang.github.io/ren-wang-portfolio/#ren", "name": "Ren Wang", "url": "https://pangmaowang.github.io/ren-wang-portfolio/", "jobTitle": "Frontend & Full-stack Engineer", "description": "Frontend and full-stack engineer building web interfaces for physical products, software platforms, and AI-assisted engineering workflows.", "knowsAbout": ["Frontend engineering", "React", "Vue", "TypeScript", "UI platforms", "LLM developer tooling", "WebGL", "Creative coding"], "sameAs": ["https://www.linkedin.com/in/ren-wang-081984111/"]}, {"@type": "WebSite", "@id": "https://pangmaowang.github.io/ren-wang-portfolio/#site", "url": "https://pangmaowang.github.io/ren-wang-portfolio/", "name": "Ren Wang", "author": {"@id": "https://pangmaowang.github.io/ren-wang-portfolio/#ren"}}]}</script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=lab-3">
-  <script src="site.js?v=lab-3" defer></script>
+  <link rel="stylesheet" href="style.css?v=lab-4">
+  <script src="site.js?v=lab-4" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -68,14 +68,14 @@
           <div class="viewer-tabs" role="tablist" aria-label="Choose an experiment">
             <button type="button" role="tab" aria-selected="true" data-lab="light-field" data-title="Light field">Light field</button>
             <button type="button" role="tab" aria-selected="false" data-lab="bauhaus-room" data-title="Bauhaus bedroom">Bauhaus bedroom</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="pixel-pets" data-title="Pet shop login" data-vw="760">Pet shop login</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="laser-dashboard" data-title="Inspection dashboard" data-vw="1280">Inspection dashboard</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="ai-shell" data-title="AI teletype" data-vw="980">AI teletype</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="water-lens" data-title="Liquid glass" data-vw="900">Liquid glass</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="infinite-gallery" data-title="Poster wall">Poster wall</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="custom-select" data-title="Theme picker" data-vw="900">Theme picker</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="pixel-pets" data-codepen="https://codepen.io/ostio/pen/rambNOO" data-title="Pet shop login" data-vw="760">Pet shop login</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="laser-dashboard" data-codepen="https://codepen.io/ostio/pen/LEyvYpy" data-title="Inspection dashboard" data-vw="1280">Inspection dashboard</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="ai-shell" data-codepen="https://codepen.io/ostio/pen/gbWyOaK" data-title="AI teletype" data-vw="980">AI teletype</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="water-lens" data-codepen="https://codepen.io/ostio/pen/ByREaoq" data-title="Liquid glass" data-vw="900">Liquid glass</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="infinite-gallery" data-codepen="https://codepen.io/ostio/pen/QwvPWjP" data-title="Poster wall">Poster wall</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="custom-select" data-codepen="https://codepen.io/ostio/pen/yybrLeB" data-title="Theme picker" data-vw="900">Theme picker</button>
           </div>
-          <a class="viewer-open" id="viewer-open" href="lab/light-field/">Open full screen</a>
+          <span class="viewer-links"><a class="viewer-open" id="viewer-codepen" href="#" rel="noopener" hidden>CodePen</a><a class="viewer-open" id="viewer-open" href="lab/light-field/">Open full screen</a></span>
         </figcaption>
       </figure>
     </section>
@@ -266,7 +266,7 @@
             <h3>Pet shop login</h3>
             <p>A pixel-art login page for a pet shop. The cat and dog peek over the form, follow your typing, cover their eyes while you enter a password, cry at errors and clap when you’re in.</p>
             <ul class="tags" aria-label="Techniques"><li>Canvas pixel art</li><li>Form feedback</li><li>Micro-interactions</li></ul>
-            <div class="lab-actions"><button type="button" data-play="pixel-pets">Play in viewer</button><a href="lab/pixel-pets/">Open full screen</a></div>
+            <div class="lab-actions"><button type="button" data-play="pixel-pets">Play in viewer</button><a href="lab/pixel-pets/">Open full screen</a><a href="https://codepen.io/ostio/pen/rambNOO" rel="noopener">View on CodePen</a></div>
           </div>
         </li>
         <li class="lab-item">
@@ -275,7 +275,7 @@
             <h3>AI teletype</h3>
             <p>An AI coding assistant printed onto continuous-form paper. Replies feed out line by line, the print head follows your typing, tool calls land as rubber stamps in the margin and diffs come out in red and blue ink.</p>
             <ul class="tags" aria-label="Techniques"><li>Streaming UI</li><li>Keyboard-first</li><li>Interaction design</li></ul>
-            <div class="lab-actions"><button type="button" data-play="ai-shell">Play in viewer</button><a href="lab/ai-shell/">Open full screen</a></div>
+            <div class="lab-actions"><button type="button" data-play="ai-shell">Play in viewer</button><a href="lab/ai-shell/">Open full screen</a><a href="https://codepen.io/ostio/pen/gbWyOaK" rel="noopener">View on CodePen</a></div>
           </div>
         </li>
         <li class="lab-item lab-feature">
@@ -284,7 +284,7 @@
             <h3>Inspection dashboard</h3>
             <p>A live console for a laser spectroscopy inspection line. Parts ride a belt under the laser, each shot flashes and fills the part’s surface scan, and the emission spectrum, its spectrograph strip and periodic-table tiles update for every part. Select a part on the belt to replay it.</p>
             <ul class="tags" aria-label="Techniques"><li>Canvas</li><li>Data visualisation</li><li>Real-time UI</li></ul>
-            <div class="lab-actions"><button type="button" data-play="laser-dashboard">Play in viewer</button><a href="lab/laser-dashboard/">Open full screen</a></div>
+            <div class="lab-actions"><button type="button" data-play="laser-dashboard">Play in viewer</button><a href="lab/laser-dashboard/">Open full screen</a><a href="https://codepen.io/ostio/pen/LEyvYpy" rel="noopener">View on CodePen</a></div>
           </div>
         </li>
         <li class="lab-item">
@@ -293,7 +293,7 @@
             <h3>Liquid glass</h3>
             <p>A glass lens that follows the pointer over an essay, magnifying the words beneath it and bending them smoothly toward its rim, with a lit edge and a faint fringe of colour.</p>
             <ul class="tags" aria-label="Techniques"><li>SVG filters</li><li>Displacement maps</li><li>Spring motion</li></ul>
-            <div class="lab-actions"><button type="button" data-play="water-lens">Play in viewer</button><a href="lab/water-lens/">Open full screen</a></div>
+            <div class="lab-actions"><button type="button" data-play="water-lens">Play in viewer</button><a href="lab/water-lens/">Open full screen</a><a href="https://codepen.io/ostio/pen/ByREaoq" rel="noopener">View on CodePen</a></div>
           </div>
         </li>
         <li class="lab-item">
@@ -311,7 +311,7 @@
             <h3>Poster wall</h3>
             <p>An endless, draggable wall of generated posters drawn by a single WebGL shader. The wall bows away at the edges, splits into colour when you fling it, and flattens when you click a poster to bring it close.</p>
             <ul class="tags" aria-label="Techniques"><li>WebGL</li><li>GLSL</li><li>Inertia</li></ul>
-            <div class="lab-actions"><button type="button" data-play="infinite-gallery">Play in viewer</button><a href="lab/infinite-gallery/">Open full screen</a></div>
+            <div class="lab-actions"><button type="button" data-play="infinite-gallery">Play in viewer</button><a href="lab/infinite-gallery/">Open full screen</a><a href="https://codepen.io/ostio/pen/QwvPWjP" rel="noopener">View on CodePen</a></div>
           </div>
         </li>
         <li class="lab-item">
@@ -320,7 +320,7 @@
             <h3>Theme picker</h3>
             <p>A real select element styled with appearance: base-select, with swatches in every option and a picker that opens with a staggered entrance. The whole page restyles from the checked option using :has(), with no JavaScript.</p>
             <ul class="tags" aria-label="Techniques"><li>Customizable select</li><li>CSS :has()</li><li>@starting-style</li></ul>
-            <div class="lab-actions"><button type="button" data-play="custom-select">Play in viewer</button><a href="lab/custom-select/">Open full screen</a></div>
+            <div class="lab-actions"><button type="button" data-play="custom-select">Play in viewer</button><a href="lab/custom-select/">Open full screen</a><a href="https://codepen.io/ostio/pen/yybrLeB" rel="noopener">View on CodePen</a></div>
           </div>
         </li>
       </ul>
