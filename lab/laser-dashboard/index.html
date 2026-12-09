@@ -520,7 +520,7 @@
   const kp = { parts: 0, ppm: 0, pass: 0 };
   function kpis(dt) {
     const minutes = (performance.now() - startedAt) / 60000;
-    const goal = { parts: 18240 + parts, ppm: parts ? Math.min(140, parts / Math.max(minutes, 0.05)) : 0, pass: parts ? passes / parts * 100 : 100 };
+    const goal = { parts: 18240 + parts, ppm: parts ? Math.min(140, parts / Math.max(minutes, 0.05)) : 0, pass: (17656 + passes) / (18240 + parts) * 100 };
     for (const k in kp) kp[k] = reduce.matches ? goal[k] : lerp(kp[k], goal[k], 1 - Math.pow(0.002, dt));
     $('k-parts').textContent = Math.round(kp.parts).toLocaleString('en-US');
     $('k-ppm').textContent = kp.ppm.toFixed(0);
