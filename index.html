@@ -12,8 +12,8 @@
   <meta property="og:description" content="Frontend and full-stack engineer. Interfaces for physical products, software platforms, and AI-assisted engineering workflows.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=lab-1">
-  <script src="site.js?v=lab-1" defer></script>
+  <link rel="stylesheet" href="style.css?v=lab-2">
+  <script src="site.js?v=lab-2" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -55,10 +55,11 @@
         <figcaption class="viewer-bar">
           <div class="viewer-tabs" role="tablist" aria-label="Choose an experiment">
             <button type="button" role="tab" aria-selected="true" data-lab="light-field" data-title="Light field">Light field</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="ink-shader" data-title="Ink flow">Ink flow</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="bauhaus-room" data-title="Bauhaus room">Bauhaus room</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="variable-type" data-title="Variable type">Variable type</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="spring-ui" data-title="Spring controls">Spring controls</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="bauhaus-room" data-title="Bauhaus bedroom">Bauhaus bedroom</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="pixel-pets" data-title="Pet shop login" data-vw="760">Pet shop login</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="laser-dashboard" data-title="Inspection dashboard" data-vw="1280">Inspection dashboard</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="ai-shell" data-title="AI shell" data-vw="980">AI shell</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="ripple-text" data-title="Ripple text" data-vw="900">Ripple text</button>
           </div>
           <a class="viewer-open" id="viewer-open" href="lab/light-field/">Open full screen</a>
         </figcaption>
@@ -233,25 +234,52 @@
     <section class="lab frame" id="lab" aria-labelledby="lab-title">
       <header class="section-heading">
         <h2 id="lab-title">Lab</h2>
-        <p>Small front-end experiments in canvas, shaders, 3D, type, and motion. Each one is a single page with no build step.</p>
+        <p>Front-end pieces built for fun and practice: 3D, pixel art, data-heavy dashboards, terminals, and type. Each one is a single page with no build step.</p>
       </header>
       <ul class="lab-grid">
         <li class="lab-item lab-feature">
-          <div class="lab-preview"><iframe data-src="lab/bauhaus-room/?embed" title="Bauhaus room preview" tabindex="-1" loading="lazy"></iframe></div>
+          <div class="lab-preview"><iframe data-src="lab/bauhaus-room/?embed" title="Bauhaus bedroom preview" tabindex="-1" loading="lazy"></iframe></div>
           <div class="lab-copy">
-            <h3>Bauhaus room</h3>
-            <p>A bedroom built from primitives in three.js. Sunlight moves through the window over a full day, and a lamp takes over at night.</p>
-            <ul class="tags" aria-label="Techniques"><li>three.js</li><li>shadows</li><li>time-of-day lighting</li></ul>
-            <div class="lab-actions"><button type="button" data-play="bauhaus-room">Play in viewer</button><a href="lab/bauhaus-room/">Open full screen</a></div>
+            <h3>Bauhaus bedroom</h3>
+            <p>A bedroom modelled in three.js: tubular steel furniture, Bauhaus primaries on the walls and woven textiles, lit by low daylight through steel glazing. Drag to look around, or watch the short camera film.</p>
+            <ul class="tags" aria-label="Techniques"><li>three.js</li><li>3D modelling</li><li>PBR lighting</li></ul>
+            <div class="lab-actions"><button type="button" data-play="bauhaus-room">Play in viewer</button><a href="lab/bauhaus-room/">Open full screen</a><a href="lab/bauhaus-room/film.html">Watch the film</a></div>
           </div>
         </li>
         <li class="lab-item">
-          <div class="lab-preview"><iframe data-src="lab/ink-shader/?embed" title="Ink flow preview" tabindex="-1" loading="lazy"></iframe></div>
+          <div class="lab-preview"><iframe data-src="lab/pixel-pets/?embed" title="Pet shop login preview" tabindex="-1" loading="lazy" data-vw="760"></iframe></div>
           <div class="lab-copy">
-            <h3>Ink flow</h3>
-            <p>Domain-warped noise in one fragment shader. The pointer stirs it; a click sends a ripple through.</p>
-            <ul class="tags" aria-label="Techniques"><li>WebGL</li><li>GLSL</li></ul>
-            <div class="lab-actions"><button type="button" data-play="ink-shader">Play in viewer</button><a href="lab/ink-shader/">Open full screen</a></div>
+            <h3>Pet shop login</h3>
+            <p>A pixel-art login page for a pet shop. The cat and dog peek over the form, follow your typing, cover their eyes while you enter a password, cry at errors and clap when you’re in.</p>
+            <ul class="tags" aria-label="Techniques"><li>Canvas pixel art</li><li>Form feedback</li><li>Micro-interactions</li></ul>
+            <div class="lab-actions"><button type="button" data-play="pixel-pets">Play in viewer</button><a href="lab/pixel-pets/">Open full screen</a></div>
+          </div>
+        </li>
+        <li class="lab-item">
+          <div class="lab-preview"><iframe data-src="lab/ai-shell/?embed" title="AI shell preview" tabindex="-1" loading="lazy" data-vw="980"></iframe></div>
+          <div class="lab-copy">
+            <h3>AI shell</h3>
+            <p>A terminal for an AI coding assistant, with streaming replies, tool calls, inline diffs, tab completion, history, themes and Ctrl+C to stop a reply.</p>
+            <ul class="tags" aria-label="Techniques"><li>Streaming UI</li><li>Keyboard-first</li><li>Interaction design</li></ul>
+            <div class="lab-actions"><button type="button" data-play="ai-shell">Play in viewer</button><a href="lab/ai-shell/">Open full screen</a></div>
+          </div>
+        </li>
+        <li class="lab-item lab-feature">
+          <div class="lab-preview"><iframe data-src="lab/laser-dashboard/?embed" title="Inspection dashboard preview" tabindex="-1" loading="lazy" data-vw="1280"></iframe></div>
+          <div class="lab-copy">
+            <h3>Inspection dashboard</h3>
+            <p>A live dashboard for a laser spectroscopy inspection line: an emission spectrum coloured by wavelength, alloy composition against spec, a surface scan and laser health. Select an inspection to replay its spectrum.</p>
+            <ul class="tags" aria-label="Techniques"><li>Canvas</li><li>Data visualisation</li><li>Real-time UI</li></ul>
+            <div class="lab-actions"><button type="button" data-play="laser-dashboard">Play in viewer</button><a href="lab/laser-dashboard/">Open full screen</a></div>
+          </div>
+        </li>
+        <li class="lab-item">
+          <div class="lab-preview"><iframe data-src="lab/ripple-text/?embed" title="Ripple text preview" tabindex="-1" loading="lazy" data-vw="900"></iframe></div>
+          <div class="lab-copy">
+            <h3>Ripple text</h3>
+            <p>An essay whose letters ripple like water as the pointer crosses it. Each glyph is pushed by the rings passing beneath it, with a soft caustic light on top.</p>
+            <ul class="tags" aria-label="Techniques"><li>Typography</li><li>DOM animation</li></ul>
+            <div class="lab-actions"><button type="button" data-play="ripple-text">Play in viewer</button><a href="lab/ripple-text/">Open full screen</a></div>
           </div>
         </li>
         <li class="lab-item">
@@ -261,24 +289,6 @@
             <p>Bezier beams that converge on a focal point you steer. Press and hold to tighten the beam.</p>
             <ul class="tags" aria-label="Techniques"><li>Canvas 2D</li></ul>
             <div class="lab-actions"><button type="button" data-play="light-field">Play in viewer</button><a href="lab/light-field/">Open full screen</a></div>
-          </div>
-        </li>
-        <li class="lab-item">
-          <div class="lab-preview"><iframe data-src="lab/variable-type/?embed" title="Variable type preview" tabindex="-1" loading="lazy"></iframe></div>
-          <div class="lab-copy">
-            <h3>Variable type</h3>
-            <p>Each letter maps its distance from the pointer onto the font’s weight and width axes.</p>
-            <ul class="tags" aria-label="Techniques"><li>Variable fonts</li><li>CSS</li></ul>
-            <div class="lab-actions"><button type="button" data-play="variable-type">Play in viewer</button><a href="lab/variable-type/">Open full screen</a></div>
-          </div>
-        </li>
-        <li class="lab-item">
-          <div class="lab-preview"><iframe data-src="lab/spring-ui/?embed" title="Spring controls preview" tabindex="-1" loading="lazy"></iframe></div>
-          <div class="lab-copy">
-            <h3>Spring controls</h3>
-            <p>A segmented control, switches, and a throwable card, all driven by one small spring integrator.</p>
-            <ul class="tags" aria-label="Techniques"><li>UI motion</li><li>physics</li></ul>
-            <div class="lab-actions"><button type="button" data-play="spring-ui">Play in viewer</button><a href="lab/spring-ui/">Open full screen</a></div>
           </div>
         </li>
       </ul>

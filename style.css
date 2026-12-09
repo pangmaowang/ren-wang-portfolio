@@ -83,7 +83,7 @@ nav a:hover { color: var(--text); }
 .text-link:hover { text-decoration-color: var(--text); }
 
 .viewer { margin: 0; min-width: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--table-raised); box-shadow: 0 30px 80px -30px #000c; }
-.viewer-screen { aspect-ratio: 16 / 10; background: #14161a; }
+.viewer-screen { position: relative; overflow: hidden; aspect-ratio: 16 / 10; background: #14161a; }
 .viewer-screen iframe { width: 100%; height: 100%; border: 0; display: block; }
 .viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 8px; border-top: 1px solid var(--line); }
 .viewer-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
@@ -194,8 +194,11 @@ nav a:hover { color: var(--text); }
 .lab-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; }
 .lab-item { display: grid; gap: 18px; align-content: start; }
 .lab-feature { grid-column: 1 / -1; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 32px; align-items: end; }
-.lab-preview { aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #14161a; }
+.lab-preview { position: relative; aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #14161a; }
 .lab-preview iframe { width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
+iframe.scaled { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.lab-grid > .lab-feature:nth-child(4) { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+.lab-grid > .lab-feature:nth-child(4) .lab-preview { order: 2; }
 .lab-copy h3 { margin: 0 0 8px; font-size: 1.5rem; font-weight: 700; font-stretch: 112%; letter-spacing: -0.02em; line-height: 1.1; }
 .lab-copy p { margin: 0 0 14px; max-width: 48ch; color: #c6c8c4; }
 .lab-feature .lab-copy h3 { font-size: clamp(1.75rem, 2.6vw, 2.25rem); }
@@ -220,7 +223,8 @@ nav a:hover { color: var(--text); }
   .project::before { top: 56px; bottom: auto; height: 120px; }
   .section-heading, .contact { grid-template-columns: 1fr; gap: 16px; }
   .contact-link { grid-column: 1; }
-  .lab-feature { grid-template-columns: 1fr; gap: 18px; }
+  .lab-feature, .lab-grid > .lab-feature:nth-child(4) { grid-template-columns: 1fr; gap: 18px; }
+  .lab-grid > .lab-feature:nth-child(4) .lab-preview { order: 0; }
 }
 
 @media (max-width: 760px) {

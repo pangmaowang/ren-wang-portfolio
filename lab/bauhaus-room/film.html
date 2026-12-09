@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>包豪斯风格卧室 · 演示影片</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../vendor/three.module.min.js",
+    "three/addons/controls/OrbitControls.js": "../vendor/OrbitControls.js",
+    "three/addons/exporters/OBJExporter.js": "../vendor/OBJExporter.js",
+    "three/addons/exporters/GLTFExporter.js": "../vendor/GLTFExporter.js"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #17171a;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  #frame { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+    transform-origin: top left; background: #edeae1; overflow: hidden; }
+  three-d-stage { display: block; width: 1920px; height: 1080px; }
+  three-d-stage:not(:defined) { visibility: hidden; }
+
+  #titles { position: absolute; left: 96px; bottom: 104px; pointer-events: none; }
+  #titles .rule { display: flex; gap: 10px; margin-bottom: 20px; }
+  #titles .rule i { width: 54px; height: 14px; display: block; }
+  #titles h2 { margin: 0; font-size: 46px; line-height: 1.05; letter-spacing: 0.2em;
+    text-transform: uppercase; font-weight: 700; color: #1a1915; }
+  #titles p { margin: 14px 0 0; font-size: 26px; letter-spacing: 0.06em; color: #4b483f; }
+  #titles.hidden { opacity: 0; }
+  #titles { transition: opacity 0.45s linear; }
+
+  #slate { position: absolute; right: 96px; top: 88px; text-align: right; color: #55524b;
+    font-size: 19px; letter-spacing: 0.24em; text-transform: uppercase; }
+
+  #ui { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center;
+    gap: 18px; padding: 14px 20px; background: #17171a; color: #e7e4da; font-size: 13px;
+    letter-spacing: 0.06em; }
+  #ui button { appearance: none; background: #26262a; color: #edeae1; font: inherit;
+    letter-spacing: 0.08em; border: 1px solid #3a3a40; border-radius: 3px;
+    padding: 8px 14px; cursor: pointer; }
+  #ui button:hover { background: #32323a; }
+  #ui button[disabled] { opacity: 0.45; cursor: default; }
+  #track { flex: 1; height: 4px; background: #35353c; position: relative; }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #c22a1f; }
+  #clock { font-variant-numeric: tabular-nums; color: #9a978f; min-width: 92px; }
+  #status { color: #9a978f; min-width: 210px; }
+</style>
+</head>
+<body>
+  <div id="frame">
+  <three-d-stage name="bauhaus-bedroom" background="#edeae1"></three-d-stage>
+  <div id="slate">Bauhaus Bedroom · 01</div>
+  <div id="titles" class="hidden">
+    <div class="rule"><i style="background:#c22a1f"></i><i style="background:#efb01f"></i><i style="background:#1c4b93"></i></div>
+    <h2 id="t-title">Bauhaus Bedroom</h2>
+    <p id="t-sub">4.6 × 4.2 m</p>
+  </div>
+</div>
+
+<div id="ui">
+  <button id="play" type="button">暂停</button>
+  <button id="restart" type="button">重播</button>
+  <div id="track"><div id="fill"></div></div>
+  <div id="clock">00:00 / 00:11</div>
+  <button id="record" type="button">录制 MP4</button>
+  <div id="status">影片自动播放中</div>
+</div>
+
+<script src="./three-d-stage.js"></script>
+<script type="module">
+  import * as THREE from 'three';
+  import { model, noShadowMeshes } from './bedroom-model.js';
+
+  const W = 1920, H = 1080;
+  const frame = document.getElementById('frame');
+  const stage = document.querySelector('three-d-stage');
+  await stage.ready;
+  stage.setObject(model);
+
+  model.traverse((o) => {
+    if (o.isMesh && (noShadowMeshes.includes(o.name) || o.userData.noShadow)) o.castShadow = false;
+  });
+
+  /* ---------- same lighting rig as the interactive view ---------- */
+  const scene = model.parent;
+  const renderer = stage._renderer;
+  const dpr = window.devicePixelRatio || 1;
+  renderer.setPixelRatio(1);
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.14;
+  stage._key.shadow.mapSize.set(2048, 2048);
+  stage._key.shadow.map = null;
+
+  const envC = document.createElement('canvas');
+  envC.width = 256; envC.height = 128;
+  const ex = envC.getContext('2d');
+  const grad = ex.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, '#fdf6e8');
+  grad.addColorStop(0.45, '#e8e6df');
+  grad.addColorStop(0.52, '#cfc7b6');
+  grad.addColorStop(1, '#8d8478');
+  ex.fillStyle = grad; ex.fillRect(0, 0, 256, 128);
+  ex.fillStyle = 'rgba(255,250,235,0.85)';
+  ex.fillRect(24, 18, 58, 40);
+  const envTex = new THREE.CanvasTexture(envC);
+  envTex.mapping = THREE.EquirectangularReflectionMapping;
+  envTex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromEquirectangular(envTex).texture;
+  scene.environmentIntensity = 0.4;
+  pmrem.dispose(); envTex.dispose();
+
+  const sun = new THREE.DirectionalLight(0xfff1d8, 2.75);
+  sun.position.set(-7.5, 4.6, 1.6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+  sun.shadow.radius = 3;
+  Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 22 });
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sun); scene.add(sun.target);
+  stage._key.intensity = 0.6;
+  scene.traverse((o) => { if (o.isHemisphereLight) o.intensity = 0.38; });
+  const bounce = new THREE.PointLight(0xfff2e2, 2.1, 11, 2);
+  bounce.position.set(0.4, 2.5, 0.5); scene.add(bounce);
+  const bedside = new THREE.PointLight(0xffcf92, 1.1, 2.6, 2.4);
+  bedside.position.set(0.33, 0.70, -1.86); scene.add(bedside);
+  const corner = new THREE.SpotLight(0xffd9a6, 6.5, 4.4, 0.9, 1, 2);
+  corner.position.set(-1.78, 1.42, -1.72);
+  corner.target.position.set(-1.72, 0, -1.45);
+  scene.add(corner); scene.add(corner.target);
+
+  // One shadow pass instead of two: the daylight carries every cast shadow.
+  stage._key.castShadow = false;
+
+  // Nothing in the rig moves, so bake the shadow map once and stop paying for
+  // it every frame — this is what keeps the film at real-time frame rate.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    sun.shadow.autoUpdate = false;
+  }));
+
+  /* ---------- stage chrome off: this view is a film, not a viewer ---------- */
+  stage._toolbar.style.display = 'none';
+  const note = stage.shadowRoot.querySelector('.note');
+  if (note) note.style.display = 'none';
+  const glCanvas = stage.shadowRoot.querySelector('canvas');
+  const camera = stage._camera;
+  const controls = stage._controls;
+  controls.enabled = false;
+  controls.enableDamping = false;
+
+  /* ---------- shot list ---------- */
+  const SHOTS = [
+    { d: 3.8, from: [5.8, 3.95, 5.4], to: [4.5, 3.35, 6.0],
+      l0: [0, 1.05, -0.3], l1: [0, 1.05, -0.3],
+      title: 'Bauhaus Bedroom', sub: '包豪斯风格卧室 · 4.6 × 4.2 m · 层高 2.9 m' },
+    { d: 3.6, from: [3.6, 2.45, 3.4], to: [2.05, 1.8, 2.0],
+      l0: [-0.3, 1.15, -1.1], l1: [-0.75, 0.95, -1.5],
+      title: '色彩与家具', sub: 'Scheper 色域、弯管钢家具与编织工坊纺品' },
+    { d: 3.6, from: [2.6, 2.1, 2.7], to: [6.1, 4.3, 4.6],
+      l0: [0.1, 1.0, -0.5], l1: [0, 1.05, -0.35],
+      title: '自由查看', sub: '影片结束后可拖动旋转、滚轮缩放' },
+  ];
+  let t = 0;
+  SHOTS.forEach((s) => { s.t0 = t; t += s.d; s.t1 = t; });
+  const DUR = t;
+
+  const ease = (u) => u * u * (3 - 2 * u);
+  const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+  const shotAt = (time) => SHOTS.find((s) => time < s.t1) || SHOTS[SHOTS.length - 1];
+
+  function captionAlpha(s, time) {
+    const IN = 0.5, OUT = 0.45;
+    if (time < s.t0 + IN) return Math.max(0, (time - s.t0) / IN);
+    if (time > s.t1 - OUT) return Math.max(0, (s.t1 - time) / OUT);
+    return 1;
+  }
+
+  const titles = document.getElementById('titles');
+  const tTitle = document.getElementById('t-title');
+  const tSub = document.getElementById('t-sub');
+  const slate = document.getElementById('slate');
+  const fill = document.getElementById('fill');
+  const clock = document.getElementById('clock');
+  const statusEl = document.getElementById('status');
+  const playBtn = document.getElementById('play');
+  const recBtn = document.getElementById('record');
+
+  const mmss = (v) => {
+    const s = Math.max(0, v);
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  };
+  let shownShot = null;
+
+  function apply(time) {
+    const s = shotAt(time);
+    const u = ease(Math.min(1, Math.max(0, (time - s.t0) / s.d)));
+    const p = lerp3(s.from, s.to, u);
+    const l = lerp3(s.l0, s.l1, u);
+    camera.position.set(p[0], p[1], p[2]);
+    controls.target.set(l[0], l[1], l[2]);
+    controls.update();
+    if (s !== shownShot) {
+      shownShot = s;
+      tTitle.textContent = s.title;
+      tSub.textContent = s.sub;
+      slate.textContent = 'Bauhaus Bedroom · ' + String(SHOTS.indexOf(s) + 1).padStart(2, '0');
+    }
+    const a = captionAlpha(s, time);
+    titles.style.opacity = a.toFixed(2);
+    titles.classList.toggle('hidden', a < 0.02);
+    fill.style.width = (time / DUR * 100).toFixed(2) + '%';
+    clock.textContent = mmss(time) + ' / ' + mmss(DUR);
+    return { shot: s, alpha: a };
+  }
+
+  /* ---------- clock ---------- */
+  let playing = true, cur = 0, last = performance.now(), ended = false;
+  function setPlaying(on) {
+    playing = on;
+    playBtn.textContent = on ? '暂停' : '播放';
+    if (on) { ended = false; controls.enabled = false; last = performance.now(); }
+  }
+  playBtn.addEventListener('click', () => {
+    if (ended) { cur = 0; setPlaying(true); } else setPlaying(!playing);
+  });
+  document.getElementById('restart').addEventListener('click', () => { cur = 0; setPlaying(true); });
+  document.getElementById('track').addEventListener('click', (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    cur = Math.min(DUR - 0.01, Math.max(0, (e.clientX - r.left) / r.width * DUR));
+    ended = false; apply(cur);
+  });
+
+  /* ---------- recording: composite the WebGL frame + titles into one canvas ---------- */
+  const rec = document.createElement('canvas');
+  rec.width = W; rec.height = H;
+  const rctx = rec.getContext('2d');
+  let recorder = null, chunks = [];
+
+  function drawTitles(ctx, shot, alpha) {
+    if (alpha < 0.02) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const x = 96, base = H - 104;
+    ['#c22a1f', '#efb01f', '#1c4b93'].forEach((c, i) => {
+      ctx.fillStyle = c; ctx.fillRect(x + i * 64, base - 132, 54, 14);
+    });
+    ctx.fillStyle = '#1a1915';
+    ctx.textBaseline = 'alphabetic';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '9px';
+    ctx.font = '700 46px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.fillText(shot.title.toUpperCase(), x, base - 58);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
+    ctx.fillStyle = '#4b483f';
+    ctx.font = '400 26px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.fillText(shot.sub, x, base - 8);
+    ctx.restore();
+  }
+  function drawSlate(ctx, shot) {
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = '#55524b';
+    ctx.textAlign = 'right';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
+    ctx.font = '400 19px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.fillText('BAUHAUS BEDROOM · ' + String(SHOTS.indexOf(shot) + 1).padStart(2, '0'), W - 96, 108);
+    ctx.restore();
+  }
+  function compose(shot, alpha) {
+    rctx.fillStyle = '#edeae1';
+    rctx.fillRect(0, 0, W, H);
+    rctx.drawImage(glCanvas, 0, 0, W, H);
+    drawSlate(rctx, shot);
+    drawTitles(rctx, shot, alpha);
+  }
+
+  recBtn.addEventListener('click', () => {
+    if (recorder) return;
+    // Prefer H.264 in an MP4 container (plays on iOS/Android natively);
+    // fall back to WebM only where the browser has no MP4 encoder.
+    const types = [
+      'video/mp4;codecs=avc1.640028',
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+    ];
+    const mime = types.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+    if (!mime) { statusEl.textContent = '此浏览器不支持录制'; return; }
+    const isMp4 = mime.startsWith('video/mp4');
+    chunks = [];
+    const stream = rec.captureStream(30);
+    recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 16000000 });
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: isMp4 ? 'video/mp4' : 'video/webm' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bauhaus-bedroom-film.' + (isMp4 ? 'mp4' : 'webm');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      recorder = null;
+      recBtn.disabled = false;
+      statusEl.textContent = isMp4 ? '录制完成，已下载 MP4'
+        : '录制完成 · 此浏览器只能输出 WebM（请用 Chrome 最新版得到 MP4）';
+    };
+    cur = 0; ended = false; setPlaying(true);
+    recBtn.disabled = true;
+    recorder.start(1000);
+    statusEl.textContent = '正在录制… 请勿切换标签页';
+  });
+
+  /* ---------- layout: letterbox the 1920×1080 frame into the window ---------- */
+  function fit() {
+    const availH = window.innerHeight - (document.getElementById('ui').offsetHeight || 56);
+    const k = Math.min(window.innerWidth / W, availH / H);
+    frame.style.transform = 'translate(' + ((window.innerWidth - W * k) / 2) + 'px,' +
+      ((availH - H * k) / 2) + 'px) scale(' + k + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  /* ---------- film loop ---------- */
+  function tick(now) {
+    // Wall-clock timebase, uncapped: the film always lasts DUR seconds of real
+    // time, so a recording of it comes out at its nominal length.
+    const dt = Math.max(0, (now - last) / 1000);
+    last = now;
+    if (playing) {
+      cur += dt;
+      if (cur >= DUR) {
+        cur = DUR - 0.001;
+        playing = false; ended = true;
+        playBtn.textContent = '重播';
+        controls.enabled = true;
+        controls.enableDamping = true;
+        statusEl.textContent = '影片结束 · 现在可自由查看';
+        if (recorder && recorder.state === 'recording') setTimeout(() => recorder.stop(), 350);
+      }
+    }
+    const st = controls.enabled ? { shot: shownShot || SHOTS[0], alpha: 0 } : apply(cur);
+    if (recorder) compose(st.shot, st.alpha);
+    requestAnimationFrame(tick);
+  }
+  apply(0);
+  requestAnimationFrame(tick);
+</script>
+</body>
+</html>

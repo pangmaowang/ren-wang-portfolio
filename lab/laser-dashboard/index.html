@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halcyon Inspect · Line 3</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f15;
+      --panel: #10161f;
+      --panel-2: #141c27;
+      --line: #1f2a37;
+      --line-2: #2a3747;
+      --text: #e6edf5;
+      --muted: #8193a8;
+      --dim: #56677b;
+      --laser: #ff3b6b;
+      --pass: #3ddc97;
+      --fail: #ff5a5a;
+      --warn: #ffb547;
+      --sans: 'Barlow', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --ease: cubic-bezier(.2, .8, .2, 1);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      background:
+        radial-gradient(1200px 600px at 70% -10%, #16243a 0%, transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font: 500 15px/1.4 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid #7fb8ff; outline-offset: 2px; }
+
+    .app { display: grid; grid-template-rows: auto 1fr; height: 100%; min-height: 640px; padding: 14px; gap: 12px; }
+
+    /* top bar */
+    .bar { display: flex; align-items: center; gap: 20px; padding: 10px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: .01em; white-space: nowrap; }
+    .logo svg { width: 22px; height: 22px; }
+    .where { color: var(--muted); white-space: nowrap; }
+    .where strong { color: var(--text); font-weight: 600; }
+    .armed { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 8px; border-radius: 999px; background: #2a0f18; color: #ffb3c4; font-weight: 600; white-space: nowrap; }
+    .armed i { width: 8px; height: 8px; border-radius: 50%; background: var(--laser); box-shadow: 0 0 0 0 #ff3b6b88; animation: pulse 1.6s var(--ease) infinite; }
+    .paused .armed { background: #1c2430; color: var(--muted); }
+    .paused .armed i { background: var(--dim); animation: none; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 #ff3b6b88; } 80%, 100% { box-shadow: 0 0 0 8px #ff3b6b00; } }
+    .kpis { display: flex; gap: 26px; margin-left: auto; }
+    .kpi { display: grid; line-height: 1.15; }
+    .kpi span { color: var(--muted); font-size: 12.5px; }
+    .kpi b { font-size: 18px; font-weight: 500; }
+    .kpi .unit { font-size: 13px; color: var(--muted); margin-left: 2px; }
+    .clock { color: var(--muted); min-width: 72px; text-align: right; }
+    .ghost { border: 1px solid var(--line-2); background: var(--panel-2); padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: border-color .15s, background .15s; }
+    .ghost:hover { border-color: #3c4d63; background: #19222f; }
+
+    /* grid */
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
+    .panel { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .panel header { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 0; }
+    .panel h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+    .panel header p { margin: 0; color: var(--muted); font-size: 13px; }
+    .panel header .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    .spectrum { grid-column: span 8; }
+    .composition { grid-column: span 4; }
+    .scan { grid-column: span 5; }
+    .health { grid-column: span 3; }
+    .feed { grid-column: span 4; }
+
+    /* spectrum */
+    .plot { position: relative; flex: 1; min-height: 0; margin: 6px 8px 8px; }
+    .plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .readout {
+      position: absolute; top: 8px; pointer-events: none; opacity: 0; transform: translateY(4px);
+      transition: opacity .15s, transform .15s var(--ease);
+      padding: 8px 10px; background: #0d131bee; border: 1px solid var(--line-2); border-radius: 8px; font-size: 13px; white-space: nowrap;
+    }
+    .readout.show { opacity: 1; transform: none; }
+    .readout .el { font-weight: 700; }
+    .readout dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 4px 0 0; }
+    .readout dt { color: var(--muted); }
+    .readout dd { margin: 0; text-align: right; }
+    .viewing { display: none; align-items: center; gap: 8px; padding: 3px 4px 3px 10px; border-radius: 999px; background: #182334; border: 1px solid #2c3d55; font-size: 13px; }
+    .viewing.show { display: inline-flex; }
+    .viewing button { border: 0; background: #22324a; padding: 2px 8px; border-radius: 999px; cursor: pointer; }
+    .legend { display: flex; gap: 14px; color: var(--muted); font-size: 12.5px; }
+    .legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; background: var(--muted); }
+    .legend .ref i { background: repeating-linear-gradient(90deg, #8193a8 0 4px, transparent 4px 7px); }
+
+    /* composition */
+    .alloy { color: var(--muted); font-size: 13px; }
+    .verdict { margin-left: auto; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; transition: background .3s, color .3s; }
+    .verdict.pass { background: #0f2e22; color: var(--pass); }
+    .verdict.fail { background: #3a1316; color: var(--fail); }
+    .elements { list-style: none; margin: 0; padding: 10px 16px 14px; display: grid; gap: 12px; flex: 1; align-content: space-evenly; }
+    .element { display: grid; grid-template-columns: 34px 1fr 64px; align-items: center; gap: 12px; }
+    .element .sym { font-weight: 700; font-size: 16px; }
+    .element .val { text-align: right; font-size: 14px; }
+    .track { position: relative; height: 10px; border-radius: 5px; background: #0c121a; border: 1px solid var(--line); }
+    .band { position: absolute; top: -1px; bottom: -1px; border-radius: 5px; background: #1d3a33; border: 1px solid #2c5a4c; }
+    .marker { position: absolute; top: -5px; width: 3px; height: 18px; margin-left: -1.5px; border-radius: 2px; background: var(--pass); box-shadow: 0 0 10px #3ddc9788; transition: left .7s var(--ease), background .3s; }
+    .element.out .marker { background: var(--fail); box-shadow: 0 0 10px #ff5a5a88; }
+    .element.out .val { color: var(--fail); }
+    .range { grid-column: 2; margin-top: -8px; color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; }
+
+    /* scan map */
+    .map { position: relative; flex: 1; min-height: 0; margin: 8px 12px 10px; }
+    .map canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+    .scale { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .scale i { width: 80px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #14324a, #1f8a8a, #ffb547, #ff3b6b); }
+    .tip { position: absolute; pointer-events: none; padding: 5px 8px; border-radius: 6px; background: #0d131bf2; border: 1px solid var(--line-2); font-size: 12.5px; opacity: 0; transition: opacity .12s; white-space: nowrap; }
+    .tip.show { opacity: 1; }
+
+    /* laser health */
+    .metrics { list-style: none; margin: 0; padding: 6px 16px 12px; display: grid; gap: 4px; flex: 1; align-content: space-evenly; }
+    .metric { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 26px; column-gap: 8px; }
+    .metric span { color: var(--muted); font-size: 13px; }
+    .metric b { font-weight: 500; font-size: 16px; text-align: right; }
+    .metric b small { color: var(--muted); font-size: 12px; margin-left: 3px; }
+    .metric canvas { grid-column: 1 / -1; width: 100%; height: 26px; }
+
+    /* event feed */
+    .events { list-style: none; margin: 0; padding: 8px 10px 10px; overflow: hidden; flex: 1; display: grid; align-content: start; gap: 4px; }
+    .event {
+      display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center;
+      padding: 7px 8px; border-radius: 8px; cursor: pointer; border: 1px solid transparent;
+      transition: background .15s, border-color .15s;
+      animation: enter .45s var(--ease);
+    }
+    .event:hover { background: var(--panel-2); }
+    .event[aria-current="true"] { border-color: #2c3d55; background: #152031; }
+    @keyframes enter { from { opacity: 0; transform: translateY(-10px); } }
+    .event time { color: var(--dim); font-size: 12.5px; }
+    .event .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .event .what small { color: var(--muted); margin-left: 6px; }
+    .tag { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+    .tag.pass { color: var(--pass); background: #0f2e22; }
+    .tag.fail { color: var(--fail); background: #3a1316; }
+
+    @media (max-width: 1100px) {
+      .app { height: auto; }
+      .grid { grid-template-rows: none; }
+      .spectrum, .composition, .scan, .health, .feed { grid-column: span 12; }
+      .spectrum .plot { height: 300px; flex: none; }
+      .scan .map { height: 220px; flex: none; }
+      .events { max-height: 360px; }
+      .kpis { display: none; }
+      .ghost { margin-left: auto; }
+    }
+    @media (max-width: 640px) {
+      .app { padding: 10px; }
+      .bar { flex-wrap: wrap; gap: 10px 12px; padding: 10px 12px; }
+      .ghost { margin-left: auto; }
+      .panel header { flex-wrap: wrap; }
+      .scale { display: none; }
+      .where, .clock { display: none; }
+      .legend { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .armed i { animation: none; }
+      .event { animation: none; }
+      .marker { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="bar">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h7" stroke="#ff3b6b" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="#e6edf5" stroke-width="2"/><path d="M15 9.5l7-5M15 12h7M15 14.5l7 5" stroke="#8193a8" stroke-width="2" stroke-linecap="round"/></svg>
+        Halcyon Inspect
+      </div>
+      <div class="where"><strong>Line 3</strong>, station B</div>
+      <div class="armed" id="armed"><i></i><span id="armed-text">Laser armed</span></div>
+      <div class="kpis">
+        <div class="kpi"><span>Parts today</span><b class="num" id="k-parts">0</b></div>
+        <div class="kpi"><span>Throughput</span><b class="num"><span id="k-ppm">0</span><small class="unit">/min</small></b></div>
+        <div class="kpi"><span>Pass rate</span><b class="num"><span id="k-pass">0</span><small class="unit">%</small></b></div>
+      </div>
+      <div class="clock num" id="clock">--:--:--</div>
+      <button class="ghost" id="pause" type="button" aria-pressed="false">Pause feed</button>
+    </header>
+
+    <main class="grid">
+      <section class="panel spectrum" aria-labelledby="spec-title">
+        <header>
+          <h2 id="spec-title">Emission spectrum</h2>
+          <p id="spec-sub">Live, part <span class="num" id="spec-part">—</span></p>
+          <div class="right">
+            <span class="viewing" id="viewing">Viewing a past part <button type="button" id="back-live">Back to live</button></span>
+            <div class="legend"><span><i style="background:linear-gradient(90deg,#8f5bff,#3cc8ff,#4dff7a,#ffe14d,#ff7a2e)"></i>Measured</span><span class="ref"><i></i>316L reference</span></div>
+          </div>
+        </header>
+        <div class="plot" id="plot">
+          <canvas id="spec" aria-label="Emission spectrum from 240 to 540 nanometres with labelled element lines"></canvas>
+          <div class="readout" id="readout" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <section class="panel composition" aria-labelledby="comp-title">
+        <header><h2 id="comp-title">Composition</h2><p class="alloy">Target alloy 316L</p><span class="verdict pass" id="verdict">Pass</span></header>
+        <ul class="elements" id="elements"></ul>
+      </section>
+
+      <section class="panel scan" aria-labelledby="scan-title">
+        <header><h2 id="scan-title">Surface scan</h2><p>Anomaly score per spot</p><div class="right scale"><span>Low</span><i></i><span>High</span></div></header>
+        <div class="map" id="map"><canvas id="mapc" aria-label="Heat map of anomaly scores across the part surface"></canvas><div class="tip" id="tip"></div></div>
+      </section>
+
+      <section class="panel health" aria-labelledby="health-title">
+        <header><h2 id="health-title">Laser</h2><p>Nd:YAG, 1064 nm</p></header>
+        <ul class="metrics" id="metrics"></ul>
+      </section>
+
+      <section class="panel feed" aria-labelledby="feed-title">
+        <header><h2 id="feed-title">Inspections</h2><p>Select one to replay its spectrum</p></header>
+        <ol class="events" id="events" aria-live="off"></ol>
+      </section>
+    </main>
+  </div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = id => document.getElementById(id);
+  const DPR = () => Math.min(devicePixelRatio || 1, 2);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+  /* ---------- domain: 316L stainless, LIBS emission lines ---------- */
+  const SPEC = [
+    { sym: 'Cr', name: 'Chromium', min: 16, max: 18, nominal: 17.2, sd: 0.45 },
+    { sym: 'Ni', name: 'Nickel', min: 10, max: 14, nominal: 12.1, sd: 0.6 },
+    { sym: 'Mo', name: 'Molybdenum', min: 2, max: 3, nominal: 2.45, sd: 0.18 },
+    { sym: 'Mn', name: 'Manganese', min: 0, max: 2, nominal: 1.4, sd: 0.22 },
+    { sym: 'Si', name: 'Silicon', min: 0, max: 0.75, nominal: 0.45, sd: 0.09 },
+  ];
+  const LINES = [
+    { el: 'Si', nm: 288.2, k: 0.5 }, { el: 'Cu', nm: 324.7, k: 0.12 }, { el: 'Ni', nm: 341.5, k: 0.55 }, { el: 'Ni', nm: 352.5, k: 0.62 },
+    { el: 'Mo', nm: 379.8, k: 0.6 }, { el: 'Mo', nm: 386.4, k: 0.7 }, { el: 'Mn', nm: 403.1, k: 0.55 }, { el: 'Fe', nm: 404.6, k: 0.9 },
+    { el: 'Cr', nm: 425.4, k: 0.95 }, { el: 'Cr', nm: 427.5, k: 0.8 }, { el: 'Fe', nm: 438.4, k: 0.75 }, { el: 'Cr', nm: 520.8, k: 0.6 },
+    { el: 'Fe', nm: 495.7, k: 0.35 }, { el: 'Fe', nm: 371.9, k: 0.5 }, { el: 'Fe', nm: 358.1, k: 0.45 },
+  ];
+  const NM0 = 240, NM1 = 540, N = 720;
+  const nmAt = i => NM0 + (NM1 - NM0) * i / (N - 1);
+
+  function synth(comp, noise = 1) {
+    const share = { Fe: 0.68 / 0.68, Cu: 1, ...Object.fromEntries(SPEC.map(s => [s.sym, comp[s.sym] / s.nominal])) };
+    const y = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const nm = nmAt(i);
+      let v = 0.05 + 0.04 * Math.sin(nm / 37) + 0.06 * Math.exp(-((nm - 470) ** 2) / 9000);
+      for (const L of LINES) { const d = nm - L.nm; v += L.k * (share[L.el] ?? 1) * Math.exp(-(d * d) / 1.3); }
+      y[i] = v + gauss() * 0.008 * noise;
+    }
+    return y;
+  }
+
+  function wavelengthColor(nm, a = 1) {
+    let r = 0, g = 0, b = 0;
+    if (nm < 380) { r = 0.45; g = 0.25; b = 1; }
+    else if (nm < 440) { r = -(nm - 440) / 60; b = 1; }
+    else if (nm < 490) { g = (nm - 440) / 50; b = 1; }
+    else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
+    else if (nm < 580) { r = (nm - 510) / 70; g = 1; }
+    else if (nm < 645) { r = 1; g = -(nm - 645) / 65; }
+    else { r = 1; }
+    const f = nm < 420 ? 0.55 + 0.45 * (nm - 360) / 60 : 1;
+    const c = v => Math.round(255 * Math.pow(clamp(v * f, 0, 1), 0.8));
+    return `rgba(${c(r) || 70},${c(g) || 60},${c(b) || 90},${a})`;
+  }
+
+  /* ---------- state ---------- */
+  const nominal = Object.fromEntries(SPEC.map(s => [s.sym, s.nominal]));
+  const reference = synth(nominal, 0);
+  let target = synth(nominal), shown = Float32Array.from(target);
+  let live = true, paused = false, viewingId = null;
+  let partNo = 20917, parts = 0, passes = 0;
+  const history = [];
+  const startedAt = performance.now();
+
+  /* ---------- spectrum canvas ---------- */
+  const spec = $('spec'), sctx = spec.getContext('2d'), plot = $('plot'), readout = $('readout');
+  let sw = 0, sh = 0, hoverX = null;
+  const PAD = { l: 44, r: 14, t: 26, b: 28 };
+  function sizeCanvas(c, ctx) {
+    const r = c.getBoundingClientRect();
+    c.width = Math.round(r.width * DPR()); c.height = Math.round(r.height * DPR());
+    ctx.setTransform(DPR(), 0, 0, DPR(), 0, 0);
+    return [r.width, r.height];
+  }
+  const sx = nm => PAD.l + (nm - NM0) / (NM1 - NM0) * (sw - PAD.l - PAD.r);
+  const YMAX = Math.max(...reference) * 1.12;
+  const sy = v => PAD.t + (1 - v / YMAX) * (sh - PAD.t - PAD.b);
+
+  function drawSpectrum() {
+    const c = sctx;
+    c.clearRect(0, 0, sw, sh);
+    // grid
+    c.strokeStyle = '#1a2431'; c.lineWidth = 1; c.fillStyle = '#56677b'; c.font = '11px JetBrains Mono, monospace';
+    for (let nm = 250; nm <= 530; nm += 20) {
+      const x = Math.round(sx(nm)) + .5; c.beginPath(); c.moveTo(x, PAD.t); c.lineTo(x, sh - PAD.b); c.stroke();
+      if ((nm - 250) % 40 === 0) { c.textAlign = 'center'; c.fillText(nm, x, sh - 10); }
+    }
+    for (let v = 0; v <= YMAX - 0.1; v += 0.25) {
+      const y = Math.round(sy(v)) + .5; c.beginPath(); c.moveTo(PAD.l, y); c.lineTo(sw - PAD.r, y); c.stroke();
+      c.textAlign = 'right'; c.fillText(v.toFixed(2), PAD.l - 8, y + 4);
+    }
+    c.textAlign = 'left'; c.fillText('nm', sw - PAD.r - 16, sh - 10);
+    // reference (dashed)
+    c.setLineDash([4, 3]); c.strokeStyle = '#5d6f86'; c.lineWidth = 1;
+    c.beginPath(); for (let i = 0; i < N; i += 2) { const x = sx(nmAt(i)), y = sy(reference[i]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+    c.setLineDash([]);
+    // spectral gradient for fill and line
+    const grad = c.createLinearGradient(sx(NM0), 0, sx(NM1), 0);
+    for (let nm = NM0; nm <= NM1; nm += 20) grad.addColorStop((nm - NM0) / (NM1 - NM0), wavelengthColor(nm));
+    const path = new Path2D();
+    for (let i = 0; i < N; i++) { const x = sx(nmAt(i)), y = sy(shown[i]); i ? path.lineTo(x, y) : path.moveTo(x, y); }
+    const area = new Path2D(path); area.lineTo(sx(NM1), sy(0)); area.lineTo(sx(NM0), sy(0)); area.closePath();
+    c.save(); c.globalAlpha = 0.16; c.fillStyle = grad; c.fill(area); c.restore();
+    const fade = c.createLinearGradient(0, PAD.t, 0, sh - PAD.b); fade.addColorStop(0, 'rgba(16,22,31,0)'); fade.addColorStop(1, 'rgba(16,22,31,.85)');
+    c.fillStyle = fade; c.fill(area);
+    c.save(); c.shadowColor = 'rgba(140,200,255,.35)'; c.shadowBlur = 8; c.strokeStyle = grad; c.lineWidth = 1.6; c.stroke(path); c.restore();
+    // element labels above the strongest lines
+    c.font = '600 12px Barlow, sans-serif'; c.textAlign = 'center';
+    const labelled = new Set();
+    LINES.slice().sort((a, b) => b.k - a.k).forEach(L => {
+      const key = L.el + Math.round(L.nm / 25);
+      if (labelled.has(L.el) && L.k < 0.6) return; if (labelled.has(key)) return; labelled.add(L.el); labelled.add(key);
+      const i = Math.round((L.nm - NM0) / (NM1 - NM0) * (N - 1));
+      const x = sx(L.nm), y = sy(shown[i]) - 10;
+      c.fillStyle = '#c7d3e0'; c.fillText(L.el, x, Math.max(PAD.t - 6, y));
+    });
+    // hover crosshair
+    if (hoverX != null) {
+      const nm = NM0 + (hoverX - PAD.l) / (sw - PAD.l - PAD.r) * (NM1 - NM0);
+      if (nm >= NM0 && nm <= NM1) {
+        const i = Math.round((nm - NM0) / (NM1 - NM0) * (N - 1));
+        const x = Math.round(sx(nmAt(i))) + .5, y = sy(shown[i]);
+        c.strokeStyle = '#7f93aa88'; c.beginPath(); c.moveTo(x, PAD.t); c.lineTo(x, sh - PAD.b); c.stroke();
+        c.fillStyle = wavelengthColor(nmAt(i)); c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#0b0f15'; c.lineWidth = 2; c.stroke(); c.lineWidth = 1;
+        updateReadout(i, x);
+      }
+    }
+  }
+
+  function updateReadout(i, x) {
+    const nm = nmAt(i);
+    const near = LINES.reduce((best, L) => Math.abs(L.nm - nm) < Math.abs(best.nm - nm) ? L : best, LINES[0]);
+    const close = Math.abs(near.nm - nm) < 2.2;
+    readout.innerHTML = `<span class="el">${close ? near.el + ' I ' + near.nm.toFixed(1) + ' nm' : 'Continuum'}</span>
+      <dl><dt>Wavelength</dt><dd class="num">${nm.toFixed(1)} nm</dd><dt>Intensity</dt><dd class="num">${shown[i].toFixed(3)}</dd>
+      <dt>vs reference</dt><dd class="num">${((shown[i] / Math.max(reference[i], 0.01) - 1) * 100).toFixed(1)}%</dd></dl>`;
+    const w = readout.offsetWidth;
+    readout.style.left = (x + 14 + w > sw ? x - w - 14 : x + 14) + 'px';
+  }
+
+  plot.addEventListener('pointermove', e => { const r = plot.getBoundingClientRect(); hoverX = e.clientX - r.left; readout.classList.add('show'); });
+  plot.addEventListener('pointerleave', () => { hoverX = null; readout.classList.remove('show'); });
+
+  /* ---------- composition ---------- */
+  const elList = $('elements');
+  const rows = SPEC.map(s => {
+    const span = s.max * 1.35;
+    const li = document.createElement('li'); li.className = 'element';
+    li.innerHTML = `<span class="sym" title="${s.name}">${s.sym}</span>
+      <div class="track" role="img" aria-label="${s.name} measured against its ${s.min} to ${s.max} percent range">
+        <div class="band" style="left:${s.min / span * 100}%;width:${(s.max - s.min) / span * 100}%"></div><div class="marker"></div></div>
+      <span class="val num">0.00%</span>
+      <div class="range num"><span>${s.min}%</span><span>${s.max}%</span></div>`;
+    elList.appendChild(li);
+    return { s, li, span, marker: li.querySelector('.marker'), val: li.querySelector('.val'), shown: s.nominal, target: s.nominal };
+  });
+  const verdict = $('verdict');
+  function setComposition(comp) {
+    let ok = true;
+    rows.forEach(r => {
+      const v = comp[r.s.sym]; r.target = v;
+      const out = v < r.s.min || v > r.s.max; if (out) ok = false;
+      r.li.classList.toggle('out', out);
+      r.marker.style.left = clamp(v / r.span * 100, 0, 100) + '%';
+    });
+    verdict.textContent = ok ? 'Pass' : 'Fail'; verdict.className = 'verdict ' + (ok ? 'pass' : 'fail');
+    return ok;
+  }
+
+  /* ---------- surface scan ---------- */
+  const mapc = $('mapc'), mctx = mapc.getContext('2d'), tip = $('tip');
+  const COLS = 36, ROWS = 14;
+  const cells = new Float32Array(COLS * ROWS).fill(-1);
+  let mw = 0, mh = 0, beam = 0, hoverCell = -1;
+  // a hidden flaw that the scan keeps finding
+  let flaw = { x: rand(8, 28), y: rand(3, 10), r: rand(1.6, 2.6) };
+  function score(cx, cy) {
+    const d = Math.hypot(cx - flaw.x, (cy - flaw.y) * 1.3);
+    return clamp(0.1 + Math.random() * 0.14 + Math.max(0, 1 - d / (flaw.r * 2.2)) * 0.85, 0, 1);
+  }
+  function heat(v) {
+    const stops = [[0, [20, 50, 74]], [0.35, [31, 138, 138]], [0.7, [255, 181, 71]], [1, [255, 59, 107]]];
+    for (let i = 1; i < stops.length; i++) if (v <= stops[i][0]) {
+      const [a, ca] = stops[i - 1], [b, cb] = stops[i]; const t = (v - a) / (b - a);
+      return `rgb(${ca.map((c, k) => Math.round(lerp(c, cb[k], t))).join(',')})`;
+    }
+    return 'rgb(255,59,107)';
+  }
+  function drawMap() {
+    const c = mctx; c.clearRect(0, 0, mw, mh);
+    const gap = 2, cw = (mw - gap * (COLS - 1)) / COLS, chh = (mh - gap * (ROWS - 1)) / ROWS;
+    const bi = Math.floor(beam);
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const i = y * COLS + x, v = cells[i];
+      c.fillStyle = v < 0 ? '#121a24' : heat(v);
+      c.globalAlpha = v < 0 ? 1 : 0.92;
+      c.fillRect(x * (cw + gap), y * (chh + gap), cw, chh);
+    }
+    c.globalAlpha = 1;
+    if (hoverCell >= 0) { const x = hoverCell % COLS, y = Math.floor(hoverCell / COLS); c.strokeStyle = '#e6edf5'; c.lineWidth = 1.5; c.strokeRect(x * (cw + gap) - 1, y * (chh + gap) - 1, cw + 2, chh + 2); }
+    if (!paused && live) {
+      const x = bi % COLS, y = Math.floor(bi / COLS) % ROWS;
+      const px = x * (cw + gap) + cw / 2, py = y * (chh + gap) + chh / 2;
+      const g = c.createRadialGradient(px, py, 0, px, py, 26); g.addColorStop(0, 'rgba(255,59,107,.85)'); g.addColorStop(1, 'rgba(255,59,107,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(px, py, 26, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(px, py, 2.2, 0, Math.PI * 2); c.fill();
+    }
+  }
+  mapc.addEventListener('pointermove', e => {
+    const r = mapc.getBoundingClientRect(); const x = Math.floor((e.clientX - r.left) / r.width * COLS), y = Math.floor((e.clientY - r.top) / r.height * ROWS);
+    hoverCell = clamp(y, 0, ROWS - 1) * COLS + clamp(x, 0, COLS - 1);
+    const v = cells[hoverCell];
+    tip.innerHTML = v < 0 ? `Spot ${x + 1}, ${y + 1}: not scanned yet` : `Spot ${x + 1}, ${y + 1}: score <span class="num">${v.toFixed(2)}</span>`;
+    tip.style.left = Math.min(e.clientX - r.left + 12, r.width - tip.offsetWidth) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px';
+    tip.classList.add('show');
+  });
+  mapc.addEventListener('pointerleave', () => { hoverCell = -1; tip.classList.remove('show'); });
+
+  /* ---------- laser health ---------- */
+  const METRICS = [
+    { key: 'energy', label: 'Pulse energy', unit: 'mJ', base: 48.2, sd: 0.35, dp: 1, color: '#ff3b6b' },
+    { key: 'rate', label: 'Repetition rate', unit: 'Hz', base: 20, sd: 0.02, dp: 2, color: '#7fb8ff' },
+    { key: 'temp', label: 'Crystal temp.', unit: '°C', base: 31.4, sd: 0.05, dp: 1, color: '#ffb547' },
+    { key: 'beam', label: 'Beam quality M²', unit: '', base: 1.12, sd: 0.01, dp: 2, color: '#3ddc97' },
+  ];
+  const mList = $('metrics');
+  METRICS.forEach(m => {
+    const li = document.createElement('li'); li.className = 'metric';
+    li.innerHTML = `<span>${m.label}</span><b class="num"><span>0</span><small>${m.unit}</small></b><canvas aria-hidden="true"></canvas>`;
+    mList.appendChild(li);
+    m.el = li.querySelector('b span'); m.canvas = li.querySelector('canvas'); m.ctx = m.canvas.getContext('2d');
+    m.series = Array.from({ length: 60 }, () => m.base + gauss() * m.sd); m.value = m.base; m.shown = m.base;
+  });
+  function drawSpark(m) {
+    const c = m.ctx, w = m.canvas.clientWidth, h = m.canvas.clientHeight;
+    c.clearRect(0, 0, w, h);
+    const min = Math.min(...m.series), max = Math.max(...m.series), span = (max - min) || 1;
+    const pts = m.series.map((v, i) => [i / (m.series.length - 1) * w, h - 3 - (v - min) / span * (h - 6)]);
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, m.color + '44'); g.addColorStop(1, m.color + '00');
+    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.lineTo(w, h); c.lineTo(0, h); c.closePath(); c.fillStyle = g; c.fill();
+    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = m.color; c.lineWidth = 1.4; c.stroke();
+    const [lx, ly] = pts[pts.length - 1]; c.fillStyle = m.color; c.beginPath(); c.arc(lx - 2, ly, 2.4, 0, Math.PI * 2); c.fill();
+  }
+
+  /* ---------- inspections ---------- */
+  const events = $('events');
+  function addEvent(rec) {
+    const li = document.createElement('li'); li.className = 'event'; li.tabIndex = 0; li.dataset.id = rec.id;
+    const t = new Date(rec.at);
+    const bad = rec.ok ? '' : rows.filter(r => { const v = rec.comp[r.s.sym]; return v < r.s.min || v > r.s.max; }).map(r => `${r.s.sym} ${rec.comp[r.s.sym] < r.s.min ? 'low' : 'high'}`).join(', ');
+    li.innerHTML = `<time class="num">${t.toLocaleTimeString([], { hour12: false })}</time>
+      <span class="what">Part <span class="num">A-${rec.id}</span><small>${rec.ok ? `Cr ${rec.comp.Cr.toFixed(1)}%, Ni ${rec.comp.Ni.toFixed(1)}%` : bad}</small></span>
+      <span class="tag ${rec.ok ? 'pass' : 'fail'}">${rec.ok ? 'Pass' : 'Fail'}</span>`;
+    const open = () => replay(rec.id);
+    li.addEventListener('click', open);
+    li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    events.prepend(li);
+    while (events.children.length > 12) events.lastElementChild.remove();
+  }
+  function replay(id) {
+    const rec = history.find(h => h.id === id); if (!rec) return;
+    live = false; viewingId = id;
+    target = rec.spectrum; setComposition(rec.comp);
+    $('spec-part').textContent = 'A-' + id; $('spec-sub').firstChild.textContent = 'Replay, part ';
+    $('viewing').classList.add('show');
+    [...events.children].forEach(li => li.setAttribute('aria-current', String(li.dataset.id == id)));
+  }
+  function backToLive() {
+    live = true; viewingId = null; $('viewing').classList.remove('show'); $('spec-sub').firstChild.textContent = 'Live, part ';
+    [...events.children].forEach(li => li.removeAttribute('aria-current'));
+    if (history[0]) { target = history[0].spectrum; setComposition(history[0].comp); $('spec-part').textContent = 'A-' + history[0].id; }
+  }
+  $('back-live').addEventListener('click', backToLive);
+
+  /* ---------- the inspection loop ---------- */
+  function inspect() {
+    partNo += 1; parts += 1;
+    const comp = {};
+    SPEC.forEach(s => { comp[s.sym] = Math.max(0.02, s.nominal + gauss() * s.sd); });
+    if (Math.random() < 0.09) { const s = SPEC[Math.floor(Math.random() * 3)]; comp[s.sym] = s.min - rand(0.2, 0.8) * (s.max - s.min) * 0.3; }
+    const spectrum = synth(comp);
+    const ok = SPEC.every(s => comp[s.sym] >= s.min && comp[s.sym] <= s.max);
+    if (ok) passes += 1;
+    const rec = { id: partNo, comp, spectrum, ok, at: Date.now() };
+    history.unshift(rec); if (history.length > 30) history.pop();
+    addEvent(rec);
+    if (live) { target = spectrum; setComposition(comp); $('spec-part').textContent = 'A-' + partNo; }
+    if (parts % 24 === 0) flaw = { x: rand(6, 30), y: rand(2, 11), r: rand(1.4, 2.6) };
+  }
+
+  /* ---------- KPIs with smooth counting ---------- */
+  const kp = { parts: 0, ppm: 0, pass: 0 };
+  function kpis(dt) {
+    const minutes = (performance.now() - startedAt) / 60000;
+    const goal = { parts: 18240 + parts, ppm: parts ? Math.min(140, parts / Math.max(minutes, 0.05)) : 0, pass: parts ? passes / parts * 100 : 100 };
+    for (const k in kp) kp[k] = reduce.matches ? goal[k] : lerp(kp[k], goal[k], 1 - Math.pow(0.002, dt));
+    $('k-parts').textContent = Math.round(kp.parts).toLocaleString('en-US');
+    $('k-ppm').textContent = kp.ppm.toFixed(0);
+    $('k-pass').textContent = kp.pass.toFixed(1);
+  }
+
+  /* ---------- main loop ---------- */
+  let last = 0, shotTimer = 0, metricTimer = 0;
+  function frame(now) {
+    const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016; last = now;
+    if (!paused) {
+      shotTimer -= dt; if (shotTimer <= 0) { inspect(); shotTimer = 0.75; }
+      beam += dt * 40;
+      const bi = Math.floor(beam) % (COLS * ROWS);
+      for (let k = Math.floor(beam - dt * 40); k <= Math.floor(beam); k++) { const i = ((k % (COLS * ROWS)) + COLS * ROWS) % (COLS * ROWS); cells[i] = score(i % COLS, Math.floor(i / COLS)); }
+      if (bi === 0 && beam > COLS * ROWS) beam = 0;
+      metricTimer -= dt;
+      if (metricTimer <= 0) {
+        metricTimer = 0.25;
+        METRICS.forEach(m => { m.value = m.base + gauss() * m.sd + (m.key === 'temp' ? Math.sin(now / 9000) * 0.25 : 0); m.series.push(m.value); m.series.shift(); });
+      }
+    }
+    // ease the spectrum toward its target: the morph is what makes it feel live
+    const k = reduce.matches ? 1 : 1 - Math.pow(0.0008, dt);
+    for (let i = 0; i < N; i++) shown[i] += (target[i] - shown[i]) * k;
+    METRICS.forEach(m => { m.shown = reduce.matches ? m.value : lerp(m.shown, m.value, 1 - Math.pow(0.01, dt)); m.el.textContent = m.shown.toFixed(m.dp); drawSpark(m); });
+    rows.forEach(r => { r.shown = reduce.matches ? r.target : lerp(r.shown, r.target, 1 - Math.pow(0.004, dt)); r.val.textContent = r.shown.toFixed(2) + '%'; });
+    kpis(dt);
+    drawSpectrum(); drawMap();
+    $('clock').textContent = new Date().toLocaleTimeString([], { hour12: false });
+    if (visible) requestAnimationFrame(frame);
+  }
+  // when embedded in the portfolio, stop animating while scrolled out of view
+  let visible = true;
+  addEventListener('message', e => {
+    if (e.origin !== location.origin) return;
+    if (e.data === 'lab:pause') visible = false;
+    if (e.data === 'lab:play' && !visible) { visible = true; last = 0; requestAnimationFrame(frame); }
+  });
+
+
+  function setPaused(p) {
+    paused = p;
+    $('app').classList.toggle('paused', p);
+    $('pause').textContent = p ? 'Resume feed' : 'Pause feed';
+    $('pause').setAttribute('aria-pressed', String(p));
+    $('armed-text').textContent = p ? 'Laser idle' : 'Laser armed';
+  }
+  $('pause').addEventListener('click', () => setPaused(!paused));
+  addEventListener('keydown', e => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); setPaused(!paused); } });
+
+  function resize() {
+    [sw, sh] = sizeCanvas(spec, sctx);
+    [mw, mh] = sizeCanvas(mapc, mctx);
+    METRICS.forEach(m => sizeCanvas(m.canvas, m.ctx));
+  }
+  new ResizeObserver(resize).observe(document.body);
+  resize();
+  for (let i = 0; i < 7; i++) { inspect(); history[0].at -= (7 - i) * 750; }
+  // prefill part of the scan so the map isn't empty on load
+  for (let i = 0; i < COLS * 6; i++) cells[i] = score(i % COLS, Math.floor(i / COLS));
+  beam = COLS * 6;
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
