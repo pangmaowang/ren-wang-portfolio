@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Madagascar · A field guide to an island that went its own way</title>
+  <meta name="description" content="An illustrated field guide to Madagascar’s wildlife: lemurs, chameleons, baobabs and more. A front-end piece by Ren Wang.">
+  <link rel="canonical" href="https://pangmaowang.github.io/ren-wang-portfolio/lab/madagascar/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital@0;1&family=Libre+Franklin:wght@400..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #efe4cf;
+      --paper-2: #e6d7bb;
+      --ink: #2a1a14;
+      --ink-soft: #6b5446;
+      --laterite: #b5452a;
+      --earth: #6e2417;
+      --ochre: #e0a43a;
+      --forest: #2f5d3a;
+      --tongue: #e8708e;
+      --serif: 'Libre Caslon Text', Georgia, serif;
+      --display: 'Libre Caslon Display', 'Libre Caslon Text', Georgia, serif;
+      --sans: 'Libre Franklin', system-ui, sans-serif;
+      /* a woven lamba band: stripes of earth, ochre, cream, black and green with a diamond row */
+      --lamba:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='28'%3E%3Cpath d='M12 8 L18 14 L12 20 L6 14 Z' fill='%23efe4cf'/%3E%3Cpath d='M12 11 L15 14 L12 17 L9 14 Z' fill='%23b5452a'/%3E%3C/svg%3E") 0 0 / 24px 28px repeat-x,
+        linear-gradient(to bottom, #6e2417 0 4px, #e0a43a 4px 7px, #1e1412 7px 21px, #e0a43a 21px 24px, #6e2417 24px 28px, #2f5d3a 28px 31px, #efe4cf 31px 33px, #b5452a 33px 40px);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { background: var(--paper); color: var(--ink); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+    body.loading { overflow: hidden; }
+    :focus-visible { outline: 2px solid var(--laterite); outline-offset: 3px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    /* ---------- loader: plate 1, the panther chameleon ---------- */
+    .loader {
+      position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 64px 20px;
+      background:
+        radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(110, 60, 30, .18)),
+        var(--paper);
+      transition: transform 1s cubic-bezier(.7, 0, .2, 1), opacity .4s .7s;
+    }
+    .loader::before, .loader::after { content: ''; position: absolute; left: 0; right: 0; height: 40px; background: var(--lamba); }
+    .loader::before { top: 0; }
+    .loader::after { bottom: 0; transform: scaleY(-1); }
+    .loader.done { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+    .loader { grid-template-columns: minmax(0, 860px); justify-content: center; }
+    .paused *, .paused *::before, .paused *::after { animation-play-state: paused !important; }
+    .loader > div { width: min(860px, calc(100vw - 40px)); }
+    .plate { margin: 0; width: 100%; padding: 22px 26px 18px; border: 1.5px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 5px; background: rgba(255, 250, 240, .35); }
+    .plate-head { display: flex; justify-content: space-between; align-items: baseline; font: italic 400 15px/1 var(--serif); color: var(--ink-soft); }
+    .plate svg { display: block; width: 100%; height: auto; margin: 6px 0 4px; overflow: visible; }
+    .plate-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; border-top: 1px solid var(--ink); padding-top: 10px; }
+    .species { font: 400 19px/1.3 var(--serif); }
+    .species i { font-style: italic; }
+    .species span { display: block; color: var(--ink-soft); font-size: 15px; }
+    .pct { font: 400 15px/1 var(--sans); color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .skip { margin-top: 18px; background: none; border: 0; font: 400 14px var(--sans); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+    /* chameleon skin cycles as loading progresses */
+    #cham { --skin: #3fae8c; --bar: #a7e0b8; }
+    .skin { fill: var(--skin); transition: fill .6s; }
+    .skin-stroke { stroke: var(--skin); transition: stroke .6s; }
+    .bar { fill: var(--bar); transition: fill .6s; }
+    .wing { transform-box: fill-box; transform-origin: 50% 100%; animation: buzz .07s linear infinite alternate; }
+    @keyframes buzz { to { transform: scaleY(.35); } }
+    .fly { animation: hover 1.4s ease-in-out infinite alternate; }
+    @keyframes hover { to { transform: translate(-6px, -9px); } }
+    .gulp { animation: gulp .45s cubic-bezier(.3, 1.6, .5, 1); transform-box: fill-box; transform-origin: 30% 80%; }
+    @keyframes gulp { 40% { transform: scale(1.06, .94); } }
+
+    /* ---------- hero: the avenue of the baobabs at dusk ---------- */
+    .hero { position: relative; height: 100svh; min-height: 620px; overflow: hidden; background: #3b1f3f; }
+    .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .layer { transition: transform .9s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
+    .hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: var(--lamba); z-index: 3; }
+    .title {
+      position: absolute; z-index: 4; left: max(28px, 6vw); top: max(28px, 9vh); max-width: 34rem; color: #fbf1df;
+      text-shadow: 0 2px 30px rgba(59, 31, 63, .35);
+    }
+    .kicker { margin: 0 0 6px; font: italic 400 clamp(16px, 1.6vw, 20px)/1.2 var(--serif); opacity: .85; }
+    h1 { margin: 0; font: 400 clamp(64px, 11vw, 168px)/.86 var(--display); letter-spacing: -0.02em; }
+    .deck { margin: 18px 0 26px; max-width: 26ch; font: 400 clamp(18px, 1.8vw, 23px)/1.4 var(--serif); }
+    .deck b { font-weight: 400; color: #ffd28a; }
+    .begin {
+      display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px 12px 18px; border-radius: 999px;
+      background: #fbf1df; color: var(--ink); font: 600 15px var(--sans); text-decoration: none; text-shadow: none;
+      box-shadow: 0 10px 30px -10px rgba(30, 10, 20, .6);
+    }
+    .begin svg { width: 26px; height: 18px; }
+    .begin:hover { background: #fff; }
+    .note-text { font: italic 400 15px var(--serif); fill: #fbf1df; }
+    .note-sub { font: 400 12.5px var(--sans); fill: #f0d8bd; }
+    .leader { stroke: #fbf1df; stroke-width: 1; fill: none; opacity: .8; }
+
+    /* lemurs leap along arcs; the tail rings are a dashed stroke */
+    .leaper { offset-rotate: 0deg; animation: leap 7s cubic-bezier(.45, 0, .55, 1) infinite; }
+    .leaper.l2 { animation-delay: 2.3s; }
+    .leaper.l3 { animation-delay: 4.6s; }
+    @keyframes leap {
+      0%   { offset-distance: 0%; transform: scale(1); opacity: 0; }
+      4%   { opacity: 1; }
+      30%  { offset-distance: 55%; transform: scale(.72); }
+      40%  { offset-distance: 55%; transform: scale(.72); }
+      66%  { offset-distance: 100%; transform: scale(.45); opacity: 1; }
+      72%, 100% { offset-distance: 100%; transform: scale(.45); opacity: 0; }
+    }
+    .tail-sway { transform-box: fill-box; transform-origin: 0 0; animation: sway 3.2s ease-in-out infinite alternate; }
+    @keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+
+    .next { position: relative; padding: 96px 24px 120px; text-align: center; background: var(--paper); }
+    .next p { margin: 0 auto; max-width: 30rem; font: italic 400 20px/1.5 var(--serif); color: var(--ink-soft); }
+    .next h2 { margin: 6px 0 12px; font: 400 clamp(32px, 4vw, 48px)/1.1 var(--display); }
+
+    @media (max-aspect-ratio: 9/10) {
+      /* portrait: drop the scene below the title so the crowns and lemurs aren't under the text */
+      .scene { top: auto; bottom: 0; height: 64%; }
+    }
+    @media (max-width: 700px) {
+      .plate { padding: 16px 14px 12px; }
+      .plate-caption { flex-direction: column; gap: 6px; }
+      .plate-notes { display: none; }
+      .notes { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .leaper, .tail-sway, .fly, .wing { animation: none; }
+      .leaper { offset-distance: 55%; }
+      .loader { transition: opacity .3s; }
+      .loader.done { transform: none; }
+      .layer { transition: none; }
+    }
+  </style>
+</head>
+<body class="loading">
+  <!-- ======================= Loader ======================= -->
+  <div class="loader" id="loader" role="progressbar" aria-label="Loading the island" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div>
+      <figure class="plate">
+        <div class="plate-head"><span>Plate 1</span><span>Reptilia, Chamaeleonidae</span></div>
+        <svg id="cham" viewBox="0 0 820 290" aria-hidden="true">
+          <defs>
+            <clipPath id="body-clip"><path id="body-shape" d="M150 178 C150 150 175 122 215 114 C245 108 270 104 290 96 L304 90 C318 104 330 126 336 148 C330 160 318 168 300 172 C280 182 250 186 215 186 C185 186 162 184 150 178 Z"/></clipPath>
+          </defs>
+          <!-- branch -->
+          <path d="M20 206 C200 196 420 214 800 200" stroke="#5b3a24" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <path d="M610 204 C640 186 660 176 690 172" stroke="#5b3a24" stroke-width="5" stroke-linecap="round" fill="none"/>
+          <path d="M70 202 C90 192 120 190 150 196" stroke="#7a5236" stroke-width="2" fill="none" opacity=".6"/>
+          <path d="M420 208 C470 204 520 206 560 203" stroke="#7a5236" stroke-width="2" fill="none" opacity=".6"/>
+          <g id="cham-body">
+            <!-- tail, curled -->
+            <path d="M156 180 C120 186 98 206 104 232 C110 256 142 258 146 238 C149 222 130 218 126 230" stroke="#2a1a14" stroke-width="19" stroke-linecap="round" fill="none"/>
+            <path class="skin-stroke" d="M156 180 C120 186 98 206 104 232 C110 256 142 258 146 238 C149 222 130 218 126 230" stroke-width="13" stroke-linecap="round" fill="none"/>
+            <!-- back leg and front leg -->
+            <path d="M186 180 C178 190 172 198 168 207" stroke="#2a1a14" stroke-width="15" stroke-linecap="round" fill="none"/>
+            <path class="skin-stroke" d="M186 180 C178 190 172 198 168 207" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <path d="M264 180 C270 190 274 198 280 206" stroke="#2a1a14" stroke-width="15" stroke-linecap="round" fill="none"/>
+            <path class="skin-stroke" d="M264 180 C270 190 274 198 280 206" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <!-- body -->
+            <use href="#body-shape" class="skin"/>
+            <g clip-path="url(#body-clip)">
+              <path class="bar" d="M188 110 L200 110 L194 190 L182 190 Z" opacity=".75"/>
+              <path class="bar" d="M224 104 L237 104 L232 192 L219 192 Z" opacity=".75"/>
+              <path class="bar" d="M258 98 L270 98 L268 192 L256 192 Z" opacity=".7"/>
+              <path d="M160 172 C200 162 250 160 300 164" stroke="#fbf4dc" stroke-width="5" fill="none" opacity=".85"/>
+              <path d="M150 186 C200 180 260 180 320 176 L320 200 L150 200 Z" fill="#2a1a14" opacity=".12"/>
+            </g>
+            <use href="#body-shape" fill="none" stroke="#2a1a14" stroke-width="2.5"/>
+            <!-- dorsal crest -->
+            <path d="M200 117 l5 -7 l4 6 l5 -7 l4 6 l5 -7 l4 6 l5 -7 l4 6 l5 -7 l4 6 l5 -7 l4 6 l5 -8 l4 6 l5 -8 l4 6 l5 -8 l4 5" stroke="#2a1a14" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+            <!-- mouth line and nostril -->
+            <path d="M335 149 C326 157 312 161 296 161" stroke="#2a1a14" stroke-width="2" fill="none"/>
+            <circle cx="326" cy="138" r="1.6" fill="#2a1a14"/>
+            <!-- eye turret -->
+            <circle class="skin" cx="300" cy="132" r="15" stroke="#2a1a14" stroke-width="2.2"/>
+            <path d="M287 126 C293 120 307 120 313 126" stroke="#2a1a14" stroke-width="1.2" fill="none" opacity=".6"/>
+            <path d="M286 138 C292 145 308 145 314 138" stroke="#2a1a14" stroke-width="1.2" fill="none" opacity=".6"/>
+            <circle id="pupil" cx="305" cy="132" r="5" fill="#2a1a14"/>
+            <circle cx="306.5" cy="130.5" r="1.4" fill="#fff"/>
+            <!-- toes gripping the branch -->
+            <path d="M160 206 q8 8 16 0 M272 205 q8 9 16 1" stroke="#2a1a14" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          </g>
+          <!-- tongue -->
+          <path id="tongue" d="M334 151 L334 151" stroke="#2a1a14" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <path id="tongue-in" d="M334 151 L334 151" stroke="var(--tongue)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+          <circle id="tip" cx="334" cy="151" r="0" fill="var(--tongue)" stroke="#2a1a14" stroke-width="2"/>
+          <!-- the target -->
+          <g id="fly-anchor" transform="translate(708 150)">
+            <g class="fly" id="fly">
+              <ellipse class="wing" cx="-4" cy="-8" rx="9" ry="13" fill="#cfe3ea" stroke="#2a1a14" stroke-width="1.2" opacity=".85"/>
+              <ellipse class="wing" cx="6" cy="-8" rx="8" ry="12" fill="#cfe3ea" stroke="#2a1a14" stroke-width="1.2" opacity=".85"/>
+              <ellipse cx="0" cy="2" rx="12" ry="7" fill="#3a3f2a" stroke="#2a1a14" stroke-width="1.6"/>
+              <circle cx="-12" cy="0" r="5" fill="#7a2c1e" stroke="#2a1a14" stroke-width="1.4"/>
+              <path d="M-4 8 l-4 7 M2 9 l0 7 M7 8 l4 6" stroke="#2a1a14" stroke-width="1.3"/>
+            </g>
+          </g>
+          <!-- engraved annotations -->
+          <g class="plate-notes">
+          <path d="M300 112 L300 62 L360 62" stroke="#2a1a14" stroke-width="1" fill="none"/>
+          <text x="366" y="66" font-family="Libre Caslon Text, Georgia, serif" font-style="italic" font-size="15" fill="#2a1a14">eyes swivel on their own, each on its own target</text>
+          <path d="M120 250 L60 270 L40 270" stroke="#2a1a14" stroke-width="1" fill="none"/>
+          <text x="40" y="286" font-family="Libre Caslon Text, Georgia, serif" font-style="italic" font-size="15" fill="#2a1a14">a tail that holds on like a hand</text>
+          </g>
+        </svg>
+        <figcaption class="plate-caption">
+          <span class="species"><i>Furcifer pardalis</i>, the panther chameleon <span>Its tongue can reach farther than its own body is long.</span></span>
+          <span class="pct" id="pct">Loading the island 0%</span>
+        </figcaption>
+      </figure>
+      <div style="text-align:center"><button class="skip" id="skip" type="button">Skip the chameleon</button></div>
+    </div>
+  </div>
+
+  <!-- ======================= Hero ======================= -->
+  <header class="hero" id="hero">
+    <svg class="scene" id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" role="img" aria-label="The Avenue of the Baobabs at dusk, with ring-tailed lemurs leaping between the treetops"></svg>
+    <div class="title">
+      <p class="kicker">A field guide to</p>
+      <h1>Madagascar</h1>
+      <p class="deck">An island that went its own way. <b>Around nine in ten</b> of the plants and animals here live nowhere else on Earth.</p>
+      <a class="begin" href="#next">
+        <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M2 9 C6 2 10 2 13 9 C16 16 20 16 24 9" fill="none" stroke="#2a1a14" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 2.4"/></svg>
+        Start the journey
+      </a>
+    </div>
+  </header>
+
+  <section class="next" id="next">
+    <p>Plate 2 is still in the field.</p>
+    <h2>Next stop: the eastern rainforest</h2>
+    <p>Indri songs, a fossa on the prowl, and a gecko you’ll have to find for yourself.</p>
+  </section>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const embedded = new URLSearchParams(location.search).has('embed');
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+
+  /* =========================================================
+     Hero scene: built once from a small description so the
+     baobabs stay consistent and easy to tweak
+     ========================================================= */
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  function baobab(x, base, h, w, color, branchy = 1) {
+    const top = base - h;
+    const trunk = `M${x - w / 2} ${base}
+      C${x - w * .64} ${base - h * .32} ${x - w * .4} ${base - h * .82} ${x - w * .33} ${top}
+      L${x + w * .33} ${top}
+      C${x + w * .4} ${base - h * .82} ${x + w * .64} ${base - h * .32} ${x + w / 2} ${base} Z`;
+    let crown = '';
+    const n = 6 + Math.round(rnd() * 2);
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1) - .5;                                   // -0.5 .. 0.5 across the top
+      const sx = x + t * w * .5, len = w * (1.1 + rnd() * .9) * branchy;
+      const ang = -Math.PI / 2 + t * 2.3 + (rnd() - .5) * .3;
+      const ex = sx + Math.cos(ang) * len, ey = top + Math.sin(ang) * len;
+      const cx = sx + Math.cos(ang + .5 * Math.sign(t || .1)) * len * .4, cy = top + Math.sin(ang) * len * .55;
+      crown += `<path d="M${sx} ${top + 2} Q${cx} ${cy} ${ex} ${ey}" stroke="${color}" stroke-width="${Math.max(1.2, w * .16)}" stroke-linecap="round" fill="none"/>`;
+      // a couple of short twigs off each limb
+      for (let k = 0; k < 2; k++) {
+        const a2 = ang + (k ? .7 : -.7), l2 = len * (.3 + rnd() * .2);
+        crown += `<path d="M${ex} ${ey} l${Math.cos(a2) * l2} ${Math.sin(a2) * l2}" stroke="${color}" stroke-width="${Math.max(.8, w * .07)}" stroke-linecap="round"/>`;
+      }
+    }
+    return `<g><path d="${trunk}" fill="${color}"/>${crown}</g>`;
+  }
+
+  const lemurSymbol = `
+    <symbol id="lemur" viewBox="-60 -40 140 80" overflow="visible">
+      <!-- tail: black base with white rings drawn as a dashed stroke -->
+      <path d="M-14 -2 C-40 -6 -52 -22 -56 -36" stroke="#1d1414" stroke-width="7" stroke-linecap="round" fill="none"/>
+      <path d="M-14 -2 C-40 -6 -52 -22 -56 -36" stroke="#f3eadc" stroke-width="7" stroke-dasharray="5 5" fill="none"/>
+      <!-- legs stretched for the leap -->
+      <path d="M-8 4 L-26 16 M-4 6 L-18 22 M18 2 L36 10 M14 4 L30 16" stroke="#7d7470" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="4" cy="0" rx="24" ry="10" fill="#9b928c"/>
+      <ellipse cx="4" cy="4" rx="18" ry="5" fill="#e7ded3"/>
+      <!-- head with the white mask and dark eye patches -->
+      <circle cx="30" cy="-7" r="9" fill="#e7ded3"/>
+      <path d="M33 -7 L44 -4 L33 -1 Z" fill="#2a2222"/>
+      <circle cx="31" cy="-9" r="3" fill="#2a2222"/><circle cx="31" cy="-9" r="1.4" fill="#f2a33a"/>
+      <path d="M22 -14 L24 -21 L28 -15 Z" fill="#9b928c"/>
+    </symbol>
+    <symbol id="lemur-sit" viewBox="-30 -50 60 140" overflow="visible">
+      <ellipse cx="0" cy="0" rx="13" ry="18" fill="#9b928c"/>
+      <ellipse cx="0" cy="4" rx="8" ry="12" fill="#e7ded3"/>
+      <circle cx="0" cy="-24" r="10" fill="#e7ded3"/>
+      <circle cx="-4" cy="-26" r="3.2" fill="#2a2222"/><circle cx="4" cy="-26" r="3.2" fill="#2a2222"/>
+      <circle cx="-4" cy="-26" r="1.4" fill="#f2a33a"/><circle cx="4" cy="-26" r="1.4" fill="#f2a33a"/>
+      <path d="M-2 -20 L2 -20 L0 -17 Z" fill="#2a2222"/>
+      <path d="M-9 -32 L-11 -40 L-4 -34 Z M9 -32 L11 -40 L4 -34 Z" fill="#9b928c"/>
+      <g class="tail-sway">
+        <path d="M6 14 C14 40 6 70 12 90" stroke="#1d1414" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M6 14 C14 40 6 70 12 90" stroke="#f3eadc" stroke-width="7" stroke-dasharray="5 5" fill="none"/>
+      </g>
+    </symbol>`;
+
+  function buildScene() {
+    const svg = $('scene');
+    const far = ['#9a4a46', '#934543'], mid = '#4e2124', near = '#22100f';
+    let s = `<defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3b1f3f"/><stop offset=".38" stop-color="#8e3a55"/>
+        <stop offset=".6" stop-color="#e0704a"/><stop offset=".7" stop-color="#f7b35c"/><stop offset=".72" stop-color="#fcd27e"/>
+      </linearGradient>
+      <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff1c4"/><stop offset=".35" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></radialGradient>
+      <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a3622"/><stop offset="1" stop-color="#3d150e"/></linearGradient>
+      <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d07a4a"/><stop offset="1" stop-color="#9c3d22"/></linearGradient>
+      ${lemurSymbol}
+    </defs>`;
+    // sky and sun stay put; everything else is on a parallax layer
+    s += `<rect width="1600" height="900" fill="url(#sky)"/>`;
+    s += `<circle cx="800" cy="612" r="260" fill="url(#sun)"/><circle cx="800" cy="612" r="58" fill="#ffe6a6"/>`;
+    s += `<g class="layer" data-depth="0.15">
+      <path d="M0 618 C120 600 220 608 320 602 C420 596 520 606 640 600 C760 594 880 600 1000 596 C1120 592 1260 604 1400 598 C1480 595 1550 600 1600 600 L1600 640 L0 640 Z" fill="#c4674a" opacity=".55"/>
+      ${baobab(735, 612, 46, 6, far[0], .9)}${baobab(868, 612, 50, 6.5, far[0], .9)}${baobab(640, 616, 70, 9, far[1])}${baobab(960, 616, 74, 9.5, far[1])}
+    </g>`;
+    s += `<g class="layer" data-depth="0.35">
+      <path d="M0 612 L1600 612 L1600 900 L0 900 Z" fill="url(#ground)"/>
+      <path d="M560 900 L788 612 L812 612 L1040 900 Z" fill="url(#road)"/>
+      <path d="M700 900 L796 612 M900 900 L804 612" stroke="#e8a06a" stroke-width="3" opacity=".35"/>
+      ${baobab(560, 668, 150, 20, '#7a3233')}${baobab(1040, 670, 155, 21, '#7a3233')}
+      ${baobab(420, 752, 330, 40, mid)}${baobab(1170, 760, 345, 42, mid)}
+    </g>`;
+    s += `<g class="layer" data-depth="0.7">
+      ${baobab(70, 930, 600, 74, near, 1.05)}${baobab(1450, 940, 640, 80, near, 1.05)}
+      <path d="M0 860 C80 840 160 850 260 830 C300 822 330 840 380 900 L0 900 Z M1600 850 C1520 836 1440 846 1340 828 C1300 822 1270 842 1230 900 L1600 900 Z" fill="#1a0b0a"/>
+      <use href="#lemur-sit" x="1418" y="232" width="60" height="140"/>
+      <g class="notes">
+        <path class="leader" d="M1448 214 L1448 150 L1330 150"/>
+        <text class="note-text" x="1324" y="146" text-anchor="end">Lemur catta</text>
+        <text class="note-sub" x="1324" y="166" text-anchor="end">Ring-tailed lemur. Found only here.</text>
+        <path class="leader" d="M1104 600 L1104 690 L1124 690"/>
+        <text class="note-text" x="1130" y="694">Adansonia grandidieri</text>
+        <text class="note-sub" x="1130" y="714">Grandidier’s baobab</text>
+        <text class="note-sub" x="1130" y="731">western Madagascar</text>
+      </g>
+    </g>`;
+    // three lemurs leap from the near crown to the middle one, then on into the distance
+    {
+      s += `<g class="layer" data-depth="0.7">
+        ${[1, 2, 3].map(i => `<g class="leaper l${i}" style="offset-path: path('M1385 270 Q1290 110 1172 372 Q1110 290 1042 494')"><g transform="scale(-1 1)"><use href="#lemur" x="-60" y="-40" width="140" height="80"/></g></g>`).join('')}
+      </g>`;
+    }
+    svg.innerHTML = s;
+  }
+  buildScene();
+  // on tall, narrow screens keep the right-hand trees and the lemurs in frame
+  const fitScene = () => $('scene').setAttribute('preserveAspectRatio', innerWidth / innerHeight < .9 ? 'xMaxYMax slice' : 'xMidYMax slice');
+  fitScene(); addEventListener('resize', fitScene);
+
+  // gentle parallax: pointer in the hero, plus scroll as the hero leaves
+  const layers = [...document.querySelectorAll('.layer')];
+  let px = 0, py = 0, sy = 0;
+  function applyParallax() {
+    layers.forEach(l => {
+      const d = Number(l.dataset.depth);
+      l.style.transform = `translate(${(px * d * -28).toFixed(1)}px, ${(py * d * -12 + sy * d * .25).toFixed(1)}px)`;
+    });
+  }
+  if (!reduce) {
+    $('hero').addEventListener('pointermove', e => {
+      const r = $('hero').getBoundingClientRect();
+      px = (e.clientX - r.left) / r.width - .5; py = (e.clientY - r.top) / r.height - .5;
+      applyParallax();
+    });
+    addEventListener('scroll', () => { sy = Math.min(scrollY, innerHeight); applyParallax(); }, { passive: true });
+  }
+
+  /* =========================================================
+     Loader: the tongue is the progress bar
+     ========================================================= */
+  const loader = $('loader'), pct = $('pct');
+  const tongue = $('tongue'), tongueIn = $('tongue-in'), tip = $('tip'), flyAnchor = $('fly-anchor'), pupil = $('pupil'), cham = $('cham');
+  const MOUTH = { x: 334, y: 151 }, TARGET = 694;
+  const SKINS = [['#3fae8c', '#a7e0b8'], ['#2aa7b8', '#9be3e0'], ['#4f9a4a', '#cde59a'], ['#e0763e', '#ffd08a'], ['#d8475a', '#ffb3a1']];
+  let shown = 0, goal = 0, done = false, start = performance.now();
+
+  function setTongue(x) {
+    const d = `M${MOUTH.x} ${MOUTH.y} L${x.toFixed(1)} ${MOUTH.y}`;
+    tongue.setAttribute('d', d); tongueIn.setAttribute('d', d);
+    tip.setAttribute('cx', x.toFixed(1)); tip.setAttribute('r', x > MOUTH.x + 4 ? 8 : 0);
+  }
+  function setSkin(p) {
+    const [skin, bar] = SKINS[Math.max(0, Math.min(SKINS.length - 1, Math.floor(p * SKINS.length)))];
+    cham.style.setProperty('--skin', skin); cham.style.setProperty('--bar', bar);
+  }
+
+  // progress: fonts plus a short minimum, so the moment has time to land
+  const MIN = embedded ? 600 : 2600;
+  let fontsReady = false;
+  document.fonts.ready.then(() => { fontsReady = true; });
+
+  function tick(now) {
+    if (done) return;
+    const t = Math.max(0, Math.min(1, (now - start) / MIN));
+    goal = fontsReady ? t : Math.min(t, .9);
+    shown += (goal - shown) * .12;
+    const p = Math.min(shown, .985);
+    // the tongue stretches toward the fly but stops just short of it until loading is done
+    setTongue(MOUTH.x + (TARGET - 30 - MOUTH.x) * p);
+    setSkin(p);
+    const n = Math.round(p * 100);
+    pct.textContent = `Loading the island ${n}%`;
+    loader.setAttribute('aria-valuenow', n);
+    if (goal >= 1 && shown > .97) return snap();
+    requestAnimationFrame(tick);
+  }
+
+  async function snap() {
+    done = true;
+    pct.textContent = 'Got it.';
+    loader.setAttribute('aria-valuenow', 100);
+    const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+    // strike: shoot out to the fly
+    const from = parseFloat(tip.getAttribute('cx'));
+    await animate(80, k => setTongue(from + (TARGET - from) * k));
+    // reel it in, fly attached to the tip
+    await animate(260, k => {
+      const x = TARGET + (MOUTH.x - TARGET) * (k * k);
+      setTongue(x); flyAnchor.setAttribute('transform', `translate(${x + 14} ${MOUTH.y - 1}) scale(${1 - k * .6})`);
+    });
+    flyAnchor.style.display = 'none'; setTongue(MOUTH.x);
+    $('cham-body').classList.add('gulp');
+    await wait(520);
+    reveal();
+  }
+  function animate(ms, fn) {
+    if (reduce) { fn(1); return Promise.resolve(); }
+    return new Promise(res => {
+      const t0 = performance.now();
+      const f = now => { const k = Math.min(1, (now - t0) / ms); fn(k); k < 1 ? requestAnimationFrame(f) : res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  function reveal() {
+    loader.classList.add('done');
+    document.body.classList.remove('loading');
+    loader.setAttribute('aria-hidden', 'true');
+    setTimeout(() => loader.remove(), 1300);
+  }
+  $('skip').addEventListener('click', () => { if (!done) { done = true; reveal(); } });
+
+  // the pupil tracks the fly while it hovers
+  setInterval(() => { if (!done) pupil.setAttribute('cx', 305 + Math.sin(performance.now() / 700) * .8); }, 120);
+
+  // when embedded in the portfolio, pause off-screen
+  addEventListener('message', e => {
+    if (e.data === 'lab:pause') document.documentElement.classList.add('paused');
+    if (e.data === 'lab:play') document.documentElement.classList.remove('paused');
+  });
+
+  const forced = new URLSearchParams(location.search).get('state');
+  if (forced === 'hero') { done = true; loader.remove(); document.body.classList.remove('loading'); }
+  else if (forced === 'loader') { /* hold at 60% for screenshots */ setTongue(MOUTH.x + (TARGET - 30 - MOUTH.x) * .6); setSkin(.6); pct.textContent = 'Loading the island 60%'; done = true; }
+  else requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
