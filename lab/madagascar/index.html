@@ -152,27 +152,39 @@
   }
 
   /* ========================================================= the world
-     Eye 1.6 m above a dead-flat plain, standing on the left verge of the
-     RN8 and looking up the avenue. 1 world unit = 1 px on a 1600 x 900 frame. */
-  const HZ = 640, VPX = 860, F = 549, EYE = 1.6, ROADX = 3.6, ROADW = 3.8;
+     Eye 1.6 m above a dead-flat plain, standing in the middle of the RN8
+     and looking up the avenue, as most photographs of it are taken. 1 world unit = 1 px on a 1600 x 900 frame. */
+  const HZ = 640, VPX = 820, F = 549, EYE = 1.6, ROADX = 0, ROADW = 4.2;
   const P = (X, z) => [VPX + X * F / z, HZ + EYE * F / z];
   const groundZ = y => y > HZ + .3 ? EYE * F / (y - HZ) : 4000;
-  const SUN = { x: 1275, y: 627, r: 20 };
+  const SUN = { x: 1180, y: 627, r: 20 };
   const SHADOW = [-.6, -.8];   // sun low and ahead to the right: shadows fall left across the road, toward us
 
-  // about twenty trees along ~260 m of road, irregular, plus others out in the paddies
+  // about twenty trees along ~260 m of road, standing a few metres off the verges on both sides,
+  // irregularly spaced; more stand out in the fields and paddies
   const TREES = (() => {
     const R = rng(7), out = []; let seed = 100;
     const add = (X, z, H, D) => out.push({ X, z, H, D, seed: seed++ });
-    for (const z of [16, 22, 29, 37, 47, 58, 72, 90, 112, 138, 170, 205, 250, 300]) add(8.6 + R() * 2.6, z * (.94 + R() * .12), 25 + R() * 6, 2.3 + R() * .9);
-    for (const z of [58, 70, 86, 104, 126, 152, 184, 222, 268, 320]) add(-3.6 + R() * 2.4, z * (.94 + R() * .12), 25 + R() * 6, 2.3 + R() * .9);
-    add(10.4, 9.4, 30, 3.5);   // a giant on the right verge, framing the plate
-    for (let i = 0; i < 9; i++) add((R() < .5 ? -1 : 1) * (1 + R() * 14) + ROADX * .3, 340 + R() * 700, 22 + R() * 8, 2 + R());
-    for (let i = 0; i < 12; i++) { const z = 34 + R() * 680, X = 24 + R() * 190; if (X < 38 && z < 64) continue; add(X, z, 16 + R() * 13, 1.8 + R() * 1.4); }
-    for (let i = 0; i < 10; i++) add(-(16 + R() * 220), 130 + R() * 700, 16 + R() * 13, 1.8 + R() * 1.4);
+    for (const z of [14, 21, 30, 41, 55, 72, 94, 122, 158, 205, 265]) add(ROADW + 1.2 + R() * 2.8, z * (.93 + R() * .14), 25 + R() * 6, 2.5 + R() * .9);
+    for (const z of [17, 25, 35, 47, 63, 82, 106, 137, 178, 230]) add(-(ROADW + 1.2 + R() * 2.8), z * (.93 + R() * .14), 25 + R() * 6, 2.5 + R() * .9);
+    for (let i = 0; i < 8; i++) add((R() < .5 ? -1 : 1) * (ROADW + 1 + R() * 9), 300 + R() * 600, 22 + R() * 8, 2 + R());
+    for (let i = 0; i < 12; i++) { const z = 40 + R() * 700, X = 18 + R() * 190; if (X < 32 && z < 60) continue; add(X, z, 16 + R() * 13, 1.8 + R() * 1.4); }
+    for (let i = 0; i < 12; i++) add(-(16 + R() * 220), 60 + R() * 760, 16 + R() * 13, 1.8 + R() * 1.4);
     return out.sort((a, b) => b.z - a.z);
   })();
-  const HUTS = [{ X: 14.5, z: 31, w: 3, h: 1.9, stall: true }, { X: 18.5, z: 36, w: 3.6, h: 2.2 }, { X: 23.5, z: 42, w: 3.4, h: 2.1 }, { X: 28.5, z: 38, w: 3.8, h: 2.3 }];
+  // shrubs and small leafy trees along the verges, as in every photograph of the place
+  const BUSHES = (() => {
+    const R = rng(77), out = [];
+    for (let i = 0; i < 150; i++) {
+      const side = R() < .5 ? -1 : 1, X = side * (ROADW + .9 + Math.pow(R(), 1.2) * 13), z = 7 + Math.pow(R(), 1.4) * 220;
+      if (TREES.some(t => Math.abs(t.X - X) < t.D + 1.2 && Math.abs(t.z - z) < 5)) continue;
+      out.push({ X, z, h: (.8 + R() * (R() < .25 && z > 20 ? 3.8 : 1.3)) * (z < 12 ? .6 : 1), seed: 300 + i });
+    }
+    return out;
+  })();
+  // a sifaka will cling to the two nearest trunks on the right and leap between them
+  const CLING = (() => { const r = TREES.filter(t => t.X > 0 && t.X < 10 && t.z < 45).sort((a, b) => a.z - b.z); return r.length > 1 ? [r[0], r[1]] : null; })();
+  const HUTS = [{ X: 14.6, z: 33, w: 3, h: 1.9, stall: true }, { X: 18.6, z: 37, w: 3.6, h: 2.2 }, { X: 23.2, z: 44, w: 3.4, h: 2.1 }, { X: 27.4, z: 40, w: 3.8, h: 2.3 }];
 
   /* ===================================================== view & camera */
   let vw = 0, vh = 0, dpr = 1, bs = 1;
@@ -240,24 +252,23 @@
     const topY = y0 - trunkH, topCx = x0 + lean, topHW = (Rt[N][0] - L[N][0]) / 2;
     const dome = []; for (let k = 0; k <= 10; k++) { const u = k / 10; dome.push(lerp(L[N][0], Rt[N][0], u), topY - Math.sin(u * Math.PI) * W * .1); }
     const poly = [L[0][0] - W * .08, y0 + W * .03]; L.forEach(p => poly.push(p[0], p[1])); poly.push(...dome); for (let i = N; i >= 0; i--) poly.push(Rt[i][0], Rt[i][1]); poly.push(Rt[0][0] + W * .08, y0 + W * .03);
-    // a small, flat-topped crown of short limbs, mostly near-horizontal
-    const segs = [], tips = [], Wpx = W * bs, maxD = Wpx > 40 ? 3 : Wpx > 10 ? 2 : 1;
-    const branch = (x, y, a, len, w, d) => {
-      let cx = x, cy = y, ca = a, cw = w; const wEnd = w * .62;
-      for (let j = 0; j < 3; j++) {
-        ca += (R() - .5) * .3 - ca * (d ? .12 : .03);
-        const l = len / 3, nx = cx + Math.sin(ca) * l, ny = cy - Math.cos(ca) * l, nw = cw + (wEnd - w) / 3;
-        segs.push([cx, cy, nx, ny, (cw + nw) / 2]); cx = nx; cy = ny; cw = nw;
-      }
-      if (d < maxD) { const kids = R() < .45 ? 3 : 2, sp = .4 + R() * .3; for (let c = 0; c < kids; c++) branch(cx, cy, ca * .45 + (c - (kids - 1) / 2) * sp, len * (.6 + R() * .15), cw * .9, d + 1); }
-      else tips.push([cx, cy]);
-    };
-    const nP = 4 + Math.floor(R() * 3);
-    for (let k = 0; k < nP; k++) {
-      const u = (k + .5) / nP * 2 - 1 + (R() - .5) * .2;
-      branch(topCx + u * topHW * .8, topY - Math.cos(u * Math.PI / 2) * W * .08 + W * .04, Math.sign(u) * (.95 + Math.abs(u) * .55) + (R() - .5) * .2, W * (.6 + R() * .45) * (1 - .1 * Math.abs(u)), W * (.15 + R() * .05), 0);
+    // a broad, flat-topped canopy: a few stout limbs climb out of the shoulder and fan into leaf masses
+    const segs = [], clumps = [], Wpx = W * bs;
+    const cw = W * (2.1 + R() * .7), ch = W * (1 + R() * .35), ccy = topY - ch * .5, nC = Wpx > 30 ? 18 : Wpx > 10 ? 11 : 6;
+    for (let k = 0; k < nC; k++) {
+      const u = clamp((k + .5) / nC * 2 - 1 + (R() - .5) * .25, -1, 1), sv = Math.sqrt(1 - u * u);
+      const y = Math.max(ccy - ch * .42, ccy + (R() * 2 - 1) * ch * .5 * sv), r = W * (.42 + R() * .28) * (1 - .25 * Math.abs(u));
+      clumps.push([topCx + u * cw, y, r * 1.3, r * .78]);
     }
-    return { ...t, s, x0, y0, W, Wpx, trunkH, topY, lean, L, Rt, dome, poly, segs, tips, R };
+    clumps.sort((a, b) => a[1] - b[1]);
+    const nL = Wpx > 10 ? 5 : 3;
+    for (let k = 0; k < nL; k++) {
+      const u = (k + .5) / nL * 2 - 1 + (R() - .5) * .2, ex = topCx + u * cw * .75, ey = ccy + ch * .15 - Math.abs(u) * ch * .1;
+      const sx = topCx + u * topHW * .6, sy = topY + W * .05, mx = lerp(sx, ex, .45), my = lerp(sy, ey, .55) - ch * .08, w0 = W * (.2 + R() * .05);
+      segs.push([sx, sy, mx, my, w0], [mx, my, ex, ey, w0 * .55]);
+      for (let j = 0; j < 2; j++) segs.push([ex, ey, ex + (R() - .5) * cw * .35, ey - ch * (.2 + R() * .3), w0 * .3]);
+    }
+    return { ...t, s, x0, y0, W, Wpx, trunkH, topY, lean, L, Rt, dome, poly, segs, clumps, R };
   }
 
   function buildPlate() {
@@ -272,7 +283,7 @@
       const sx = i * G, sy = j * G, n = fbm(sx * .011, sy * .011);
       let v = smooth(clamp((Math.min(sx - 6, vw - sx - 6, sy * .7 - 20) + (n - .5) * 80) / 70, 0, 1));
       let d = 1e9; for (const r of rects) d = Math.min(d, Math.hypot(Math.max(r.l - sx, 0, sx - r.r), Math.max(r.t - sy, 0, sy - r.b)));
-      v *= smooth(clamp((d + (n - .5) * 50 - 8) / 64, 0, 1));
+      v *= smooth(clamp((d + (n - .5) * 90 - 6) / 150, 0, 1));
       Vg[j * gw + i] = v;
     }
     const V = (x, y) => {
@@ -296,12 +307,21 @@
       const s = F / h.z, [cx, gy] = P(h.X, h.z), hw = h.w / 2 * s, wallTop = gy - h.h * s, roofTop = wallTop - h.w * .48 * s, over = .35 * s;
       return { ...h, s, cx, gy, hw, wallTop, roofTop, over };
     });
-    const zItems = [...trees.map(t => ({ z: t.z, t })), ...hutGeom.map(h => ({ z: h.z, h }))].sort((a, b) => b.z - a.z);
+    const bushes = BUSHES.map(b => {
+      const R2 = rng(b.seed), s = F / b.z, [x, y] = P(b.X, b.z), r = b.h * s * .55, tall = b.h > 2, cl = [];
+      for (let k = 0; k < (tall ? 7 : 4); k++) cl.push([x + (R2() - .5) * r * 1.7, y - r * (.6 + R2() * .8) - (tall ? r * .9 : 0), r * (.42 + R2() * .3), r * (.34 + R2() * .24)]);
+      cl.sort((a, c2) => a[1] - c2[1]);
+      return { ...b, x, y, r, s, tall, clumps: cl };
+    });
+    const zItems = [...trees.map(t => ({ z: t.z, t })), ...hutGeom.map(h => ({ z: h.z, h })), ...bushes.map(b => ({ z: b.z, b }))].sort((a, b) => b.z - a.z);
     for (const it of zItems) {
       const v = enc(it.z); zx.fillStyle = zx.strokeStyle = `rgb(${v},0,0)`; zx.lineCap = 'round';
       if (it.t) {
         const t = it.t; zx.beginPath(); zx.moveTo(t.poly[0], t.poly[1]); for (let i = 2; i < t.poly.length; i += 2) zx.lineTo(t.poly[i], t.poly[i + 1]); zx.fill();
         for (const [ax, ay, bx, by, w] of t.segs) { zx.lineWidth = Math.max(w, .8 * px); zx.beginPath(); zx.moveTo(ax, ay); zx.lineTo(bx, by); zx.stroke(); }
+        for (const [cx, cy, rx, ry] of t.clumps) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); }
+      } else if (it.b) {
+        for (const [cx, cy, rx, ry] of it.b.clumps) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); }
       } else {
         const h = it.h; zx.fillRect(h.cx - h.hw, h.wallTop, h.hw * 2, h.gy - h.wallTop);
         zx.beginPath(); zx.moveTo(h.cx - h.hw - h.over, h.wallTop); zx.lineTo(h.cx, h.roofTop); zx.lineTo(h.cx + h.hw + h.over, h.wallTop); zx.fill();
@@ -435,17 +455,16 @@
 
     // paddies: a grid of bunds on both sides, each cell water, rice or dry stubble
     const zLines = [3.1, 4.4, 6.1, 8.2, 11.5, 15.4, 21, 29, 40, 56, 78, 108, 150, 210];
-    const sides = [{ xs: [ROADX - ROADW - .7, -5.5, -11, -19, -30, -46, -70, -108, -165, -250], dir: -1 }, { xs: [ROADX + ROADW + .7, 13, 21.5, 32, 46, 70, 108, 165, 250], dir: 1 }];
+    const sides = [{ xs: [-ROADW - .5, -12, -18, -27, -39, -57, -84, -124, -180, -260], dir: -1 }, { xs: [ROADW + .5, 12, 18, 27, 39, 57, 84, 124, 180, 260], dir: 1 }];
     const xAtY = (X, y) => VPX + X * (y - HZ) / EYE;
     const cells = [];
     const zCol = (sd, i) => zLines.map((z, j) => (z === 8.2 || z === 11.5 || j === 0 || j === zLines.length - 1) ? z : z * (1 + (hash2(i * 7 + sd.dir * 3, j) - .5) * .28));
     for (const sd of sides) for (let i = 0; i < sd.xs.length - 1; i++) { const zc = zCol(sd, i); for (let j = 0; j < zLines.length - 1; j++) {
       const za = zc[j], zb = zc[j + 1], Xa = sd.xs[i], Xb = sd.xs[i + 1];
       let type = R(); type = type < .46 ? 'water' : type < .8 ? 'rice' : 'dry';
-      if (sd.dir < 0 && za < 15) type = 'water';
-      if (sd.dir < 0 && i === 0 && za < 40) type = j % 2 ? 'rice' : 'water';
-      if (sd.dir > 0 && Xa >= 13 && Xb <= 32 && za >= 21 && zb <= 56) type = 'yard';
-      if (sd.dir > 0 && i === 0 && za < 8.2) type = 'dry';
+      if (i === 0) type = 'verge';
+      if (sd.dir < 0 && i === 1 && za < 21) type = 'water';
+      if (sd.dir > 0 && Xa >= 12 && Xb <= 27 && za >= 29 && zb <= 56) type = 'yard';
       cells.push({ za, zb, Xa: Math.min(Xa, Xb), Xb: Math.max(Xa, Xb), type });
     } }
     const SUNCOL = (x, y) => Math.abs(x - SUN.x) < 26 + (y - HZ) * .35;
@@ -477,8 +496,8 @@
           y += sp;
         }
       } else {
-        wash(c => tint(c, path, cl.type === 'yard' ? '#ddb489' : '#d8b37d', .38));
-        const area = (yB - yT) * (xAtY(cl.Xb, yB) - xAtY(cl.Xa, yB)) * bs * bs, n = Math.min(160, area / (cl.type === 'yard' ? 900 : 380));
+        wash(c => tint(c, path, cl.type === 'yard' ? '#ddb489' : cl.type === 'verge' ? '#c9b77c' : '#d8b37d', .4));
+        const area = (yB - yT) * (xAtY(cl.Xb, yB) - xAtY(cl.Xa, yB)) * bs * bs, n = Math.min(cl.type === 'verge' ? 420 : 160, area / (cl.type === 'yard' ? 900 : cl.type === 'verge' ? 140 : 380));
         for (let k = 0; k < n; k++) {
           const y = lerp(yT, yB, R()), x = lerp(xAtY(cl.Xa, y), xAtY(cl.Xb, y), R()), s = F / groundZ(y), h = Math.max(1.2 * px, .18 * s);
           stroke([x - h * .4, y, x, y - h, x + h * .3, y - h * .2], .5 * px, .45, 'g');
@@ -521,6 +540,34 @@
       for (let k = 1; k < 18; k++) { const u = k / 18, xb = lerp(l - over, r + over, u); stroke([lerp(cx, xb, .1), lerp(roofTop, wallTop, .1), xb, wallTop], .45 * px, .5, z); }
     }
 
+    // leaf masses: scalloped undersides and small leaf touches, thicker in the shade
+    const foliage = (cl, z, a, wcol) => {
+      const fp = new Path2D(); for (const [cx, cy, rx, ry] of cl) { fp.moveTo(cx + rx, cy); fp.ellipse(cx, cy, rx, ry, 0, 0, 7); }
+      wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, fp, wcol, .6, false); c.globalCompositeOperation = 'multiply'; });
+      cl.forEach(([cx, cy, rx, ry], k) => {
+        const front = (x, y) => { for (let j = k + 1; j < cl.length; j++) { const q = cl[j]; if (((x - q[0]) / q[2]) ** 2 + ((y - q[1]) / q[3]) ** 2 < 1) return false; } return true; };
+        const arc = []; for (let q = 0; q <= 22; q++) { const ang = lerp(-.3, Math.PI + .3, q / 22), wob = 1 + .16 * Math.sin(q * 3.1 + cx) + .08 * Math.sin(q * 7.3 + cy); arc.push(cx + Math.cos(ang) * rx * wob, cy + Math.sin(ang) * ry * wob); }
+        stroke(arc, .6 * px, a * .85, z, { keep: front, step: 2 * px });
+        const n = Math.min(140, Math.round(rx * ry * bs * bs / 11));
+        for (let m = 0; m < n; m++) {
+          const ang = R() * Math.PI * 2, rr = Math.sqrt(R()), x = cx + Math.cos(ang) * rx * rr * .9, y = cy + Math.sin(ang) * ry * rr * .9;
+          if ((y - cy) / ry < -.3 && R() < .75) continue;
+          const l = Math.max(1.8 * px, rx * .17);
+          stroke([x - l * .5, y - l * .2, x, y + l * .15, x + l * .5, y - l * .25], .5 * px, a * .72, z, { keep: front, step: 1.5 * px });
+        }
+        // shade on the underside: short ruled lines
+        for (let yy = cy + ry * .1; yy < cy + ry * .95; yy += Math.max(2.2 * px, ry * .14)) {
+          const hw = rx * Math.sqrt(Math.max(0, 1 - ((yy - cy) / ry) ** 2)) * .85;
+          stroke([cx - hw, yy, cx + hw, yy], .45 * px, a * .5, z, { keep: (x, y) => front(x, y) && vnoise(x * .15, y * .4) > .35, step: 2 * px });
+        }
+      });
+    };
+    for (const b of bushes) {
+      const aD = lerp(.9, .45, clamp((b.z - 6) / 200, 0, 1));
+      if (b.tall) stroke([b.x, b.y, b.x + b.r * .1, b.y - b.r * 1.2], Math.max(.6 * px, b.r * .12), aD, b.z);
+      foliage(b.clumps, b.z, aD, rgb(mix('#7c9150', [236, 204, 176], (1 - Math.exp(-b.z / 220)) * .7)));
+    }
+
     /* ---------------- the baobabs */
     for (const t of trees) {
       const aD = lerp(.95, .42, clamp((t.z - 14) / 300, 0, 1)), lw = clamp(t.Wpx / 60, .7, 1.4), z = t.z;
@@ -528,9 +575,9 @@
       const fog = 1 - Math.exp(-t.z / 220), bark = rgb(mix('#977d72', [236, 204, 176], fog * .8));
       const tp = polyPath(t.poly);
       const sunR = t.x0 < SUN.x, E = sunR ? t.Rt : t.L, O = sunR ? t.L : t.Rt, at = (i, f) => lerp(O[i][0], E[i][0], f);
-      const lit = []; E.forEach(p => lit.push(p[0], p[1])); for (let i = E.length - 1; i >= 0; i--) lit.push(at(i, .8), E[i][1]);
+      const lit = []; E.forEach(p => lit.push(p[0], p[1])); for (let i = E.length - 1; i >= 0; i--) lit.push(at(i, .88), E[i][1]);
       const litP = polyPath(lit);
-      wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, tp, bark, .9); c.globalCompositeOperation = 'multiply'; tint(c, litP, '#f1a76d', .55, false); });
+      wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, tp, bark, .9); c.globalCompositeOperation = 'multiply'; tint(c, litP, '#f1a76d', .38, false); });
       if (t.Wpx > 3.5) {
         stroke(flat(E), .55 * px * lw, aD * .9, z); stroke(flat(O), 1.15 * px * lw, aD, z); stroke(t.dome, .7 * px * lw, aD, z);
         if (t.Wpx > 9) {
@@ -555,13 +602,9 @@
           }
         } else { const N = t.L.length - 1; stroke([at(0, .3), t.y0, at(N, .3), t.topY], .5 * px, aD * .6, z); }
       } else stroke([t.x0, t.y0, t.x0 + t.lean, t.topY], Math.max(.6 * px, t.W), aD * .8, z);
-      for (const [ax, ay, bx, by, w] of t.segs) stroke([ax, ay, bx, by], Math.max(.55 * px, w * .55), aD * .92, z, { step: 3 * px });
-      const tr = Math.max(1 * px, t.W * .04), leafP = new Path2D();
-      for (const [x, y] of t.tips) for (let k = 0; k < 6; k++) {
-        const lx = x + (t.R() - .5) * tr * 3.5, ly = y - t.R() * tr * 2.5; stroke([lx, ly, lx + tr * .6, ly - tr * .3], tr, aD * .85, z);
-        leafP.moveTo(lx + tr * 1.6, ly); leafP.arc(lx, ly, tr * 1.6, 0, 7);
-      }
-      wash(c => tint(c, leafP, '#8f9a58', .38, false));
+      const inCanopy = (x, y) => t.clumps.some(q => ((x - q[0]) / q[2]) ** 2 + ((y - q[1]) / q[3]) ** 2 < 1);
+      for (const [ax, ay, bx, by, w] of t.segs) stroke([ax, ay, bx, by], Math.max(.55 * px, w * .8), aD * .92, z, { step: 2.5 * px, keep: (x, y) => !inCanopy(x, y) });
+      foliage(t.clumps, z, aD, rgb(mix('#7f8a52', [236, 204, 176], fog * .75)));
       for (let k = 0; k < Math.min(14, t.Wpx * .3); k++) { const x = t.x0 + (t.R() - .5) * t.W * 1.6, h = Math.max(1.5 * px, t.s * .3); stroke([x - h * .3, t.y0 + 1 * px, x, t.y0 - h, x + h * .4, t.y0], .5 * px, aD * .6, 'g'); }
     }
 
@@ -653,6 +696,31 @@
     }
     c.restore();
   }
+  // Verreaux's sifaka clinging upright to a trunk on its right, or mid-leap. 100 = 0.85 m.
+  function drawClinger(c, pose, col) {
+    const f = pose.fly; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = col.fur; c.lineWidth = 7;
+    c.beginPath(); c.moveTo(-2, -34); c.bezierCurveTo(-10, -12, lerp(-4, -30, f), lerp(6, -20, f), lerp(-14, -48, f), lerp(24, -30, f)); c.stroke();
+    for (const k of [0, 1]) {
+      const o = k * 5, hip = [0, -32], knee = [lerp(-12 + o, -20, f), lerp(-20 + o, -40 + o, f)], foot = [lerp(10, -40 + o, f), lerp(-4 + o * .6, -36 + o, f)];
+      c.strokeStyle = col.fur; c.lineWidth = 11; c.beginPath(); c.moveTo(...hip); c.lineTo(...knee); c.stroke();
+      c.lineWidth = 6; c.beginPath(); c.moveTo(...knee); c.lineTo(...foot); c.stroke();
+      c.fillStyle = col.dark; c.beginPath(); c.ellipse(foot[0] + 2, foot[1], 3.5, 2.4, 0, 0, 7); c.fill();
+    }
+    c.fillStyle = col.fur; c.beginPath(); c.ellipse(2, -56, 11.5, 23, lerp(.08, .5, f), 0, 7); c.fill();
+    if (!col.rimPass) { c.strokeStyle = rgb(INK, .5); c.lineWidth = 1; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-6 + k * 2, -72); c.quadraticCurveTo(-10 + k, -56, -6 + k * 2, -40); c.stroke(); } }
+    for (const k of [0, 1]) {
+      const sh = [6, -72 + k * 3], el = [lerp(16, 22, f), lerp(-82 + k * 4, -86, f)], hd = [lerp(13 + k * 2, 34, f), lerp(-96 + k * 6, -92 + k * 8, f)];
+      c.strokeStyle = col.fur; c.lineWidth = 6; c.beginPath(); c.moveTo(...sh); c.lineTo(...el); c.lineTo(...hd); c.stroke();
+      c.fillStyle = col.dark; c.beginPath(); c.arc(hd[0], hd[1], 3, 0, 7); c.fill();
+    }
+    c.fillStyle = col.fur; c.beginPath(); c.arc(-2, -86, 10.5, 0, 7); c.fill();
+    if (!col.rimPass) {
+      c.fillStyle = col.cap; c.beginPath(); c.ellipse(-2, -93, 8.5, 4.5, 0, Math.PI, 0); c.fill();
+      c.fillStyle = col.face; c.beginPath(); c.ellipse(-3, -84, 5.6, 7, 0, 0, 7); c.fill();
+      c.fillStyle = '#e8a640'; for (const s2 of [-2.6, 2.2]) { c.beginPath(); c.arc(-3 + s2, -86, 1.3, 0, 7); c.fill(); }
+    }
+  }
   // Ring-tailed lemur, side view facing +x. Local units: 100 = 0.45 m nose to rump.
   function drawLemur(c, pose, col) {
     const ph = pose.ph, hop = pose.hop, sw = Math.sin(pose.t * 1.7 + pose.seed) * 5;
@@ -737,7 +805,7 @@
 
   function drawAnimals(c) {
     const items = [], at = reduce ? 6 : time - animAt, kpx = 1 / S();
-    anim.sifaka = anim.lemur = anim.cart = null;
+    anim.sifaka = anim.lemur = anim.cart = anim.clinger = null;
     {
       const u = ((time + 30) % 120) / 120, z = lerp(20, 190, u), [x, y] = P(ROADX + 1.2, z), s = F / z / 100, a = clamp((1 - u) * 6, 0, 1) * clamp(u * 12, 0, 1);
       anim.cart = { x, y: y - 230 * s, a };
@@ -755,6 +823,17 @@
       const x = 1700 - ((time * 18 + i * 37) % 2300) + Math.abs(i - 2) * 14, y = 470 + i * 9 + Math.sin(time * .5 + i) * 6 - Math.abs(i - 2) * 8, s = .8;
       items.push({ z: 3000, draw: () => { c.save(); c.translate(x, y); c.scale(-s, s); inked(c, col => drawEgret(c, time + i, col, true), egretCol, kpx / s); c.restore(); } });
     }
+    if (at >= 0 && CLING) {
+      const per = 13, ct = (at + 2) % per, [A, B] = CLING, spot = (t, h) => ({ X: t.X - t.D / 2 - .22, z: t.z, h }), a = spot(A, 3.6), b = spot(B, 4.8);
+      const leap = (p, q, u) => ({ X: lerp(p.X, q.X, u), z: lerp(p.z, q.z, u), h: lerp(p.h, q.h, u) + 2.4 * Math.sin(u * Math.PI) });
+      let pt = a, fl = 0;
+      if (ct >= 5 && ct < 6.1) { const u = smooth((ct - 5) / 1.1); pt = leap(a, b, u); fl = Math.sin(u * Math.PI); }
+      else if (ct >= 6.1 && ct < 11.9) pt = b;
+      else if (ct >= 11.9) { const u = smooth((ct - 11.9) / 1.1); pt = leap(b, a, u); fl = Math.sin(u * Math.PI); }
+      const x = VPX + pt.X * F / pt.z, y = HZ - (pt.h - EYE) * F / pt.z, s = F / pt.z * .011, bob = fl ? 0 : Math.sin(time * 1.3) * 1.5;
+      anim.clinger = { x, y: y - 100 * s };
+      items.push({ z: pt.z - .4, draw: () => { c.save(); c.translate(x, y + bob * s); c.rotate(-fl * .6); c.scale(s, s); inked(c, col => drawClinger(c, { fly: fl }, col), sifCol, kpx / s); c.restore(); } });
+    }
     if (at >= 0) {
       const lt = reduce ? 6 : at % LOOP, round = reduce ? 0 : Math.floor(at / LOOP) % 2;
       {
@@ -762,7 +841,7 @@
         for (const L of LEMURS) {
           const tt = lt - .4 - L.off; if (tt < 0) continue;
           const X = (dir > 0 ? -14 : 20) + dir * tt * speed; if (X < -16 || X > 22) continue;
-          const [x, y] = P(X, z), s = F / z * .0045 * L.k, hop = Math.sin(tt * .9 + L.seed * 2) > .93 ? Math.sin((tt * 6) % Math.PI) : 0;
+          const [x, y] = P(X, z), s = F / z * .0057 * L.k, hop = Math.sin(tt * .9 + L.seed * 2) > .93 ? Math.sin((tt * 6) % Math.PI) : 0;
           const pose = { ph: tt * 7.5, hop, t: time, seed: L.seed };
           if (!anim.lemur) anim.lemur = { x, y: y - 130 * s };
           items.push({ z: z - L.k * .01, draw: () => { c.save(); c.translate(x, y - hop * 30 * s); c.scale(s * dir, s); inked(c, col => drawLemur(c, pose, col), lemCol, kpx / s); c.restore(); } });
@@ -775,7 +854,7 @@
           const k = Math.floor(tt / T), fph = (tt % T) / T, airU = clamp((fph - .16) / .7, 0, 1), a = Math.sin(airU * Math.PI);
           const X = (dir < 0 ? 22 : -16) + dir * hopM * (k + smooth(airU)); if (X < -18 || X > 24) continue;
           const crouch = fph < .16 ? Math.sin(fph / .16 * Math.PI) : fph > .86 ? Math.sin((fph - .86) / .14 * Math.PI) * .7 : 0;
-          const [x, y] = P(X, Sf.z), s = F / Sf.z * .0085 * Sf.k, lift = a * .55 * F / Sf.z, pose = { dir, air: a, crouch, wave: time * 6 + Sf.off * 5 };
+          const [x, y] = P(X, Sf.z), s = F / Sf.z * .0098 * Sf.k, lift = a * .55 * F / Sf.z, pose = { dir, air: a, crouch, wave: time * 6 + Sf.off * 5 };
           if (Sf.off === 0) anim.sifaka = { x, y: y - lift - 120 * s };
           items.push({ z: Sf.z, draw: () => { c.save(); c.translate(x, y - lift); c.scale(s, s); inked(c, col => drawSifaka(c, pose, col), sifCol, kpx / s); c.restore(); } });
         }
@@ -785,51 +864,78 @@
   }
 
   /* ===================================================== the chameleon */
-  const TN = 18;
-  const tongue = { state: 'in', P: [], O: [], rest: 0, stiff: .6, fly: null, hold: 0, onDone: null, timer: 0 };
+  const TN = 20;
+  const tongue = { state: 'in', P: [], O: [], rest: 0, goal: 0, stiff: .6, fly: null, hold: 0, onDone: null, timer: 0, clubS: 1, clubV: 0, waveA: 0, waveT: 0 };
   for (let i = 0; i <= TN; i++) { tongue.P.push([0, 0]); tongue.O.push([0, 0]); }
-  const cham = { jaw: 0, gulp: 0, skin: 0, skinT: 0, eye: [1, 0], lock: 0, blink: 0 };
+  const cham = { jaw: 0, gulp: 0, chew: 0, skin: 0, skinT: 0, nextShift: 4.5, eye: [1, 0], lock: 0, blink: 0, jolt: 0, joltV: 0 };
   let flies = [];
   function newFly(x, y, mode, anchor) { return { x, y, vx: 0, vy: 0, mode, ax: anchor[0], ay: anchor[1], ph: Math.random() * 9, life: 0, caught: false }; }
   const loaderFly = newFly(0, 0, 'hover', [0, 0]); flies.push(loaderFly);
-  const mouthWorld = () => toWorld(CH.MOUTH[0] + cham.jaw * 2, CH.MOUTH[1] + cham.jaw * 10);
+  const mouthWorld = () => toWorld(CH.MOUTH[0] + cham.jaw * 2 + cham.jolt * 4, CH.MOUTH[1] + cham.jaw * 10);
   function tongueReset() { const m = mouthWorld(); for (let i = 0; i <= TN; i++) { tongue.P[i] = [...m]; tongue.O[i] = [...m]; } }
+
+  // the strike: thrown out ballistically, a little past the target, then pulled back by its own elasticity
   function strike(fly, onDone) {
-    const m = mouthWorld(), tx = fly.x + fly.vx * 3, ty = fly.y + fly.vy * 3, d = Math.hypot(tx - m[0], ty - m[1]);
+    const m = mouthWorld(), tx = fly.x + fly.vx * 2, ty = fly.y + fly.vy * 2, d = Math.hypot(tx - m[0], ty - m[1]) || 1;
     if (tongue.state === 'in') tongueReset();
-    Object.assign(tongue, { state: 'strike', fly, rest: d + 6, stiff: .96, onDone, timer: 0 });
-    const dx = (tx - m[0]) / d, dy = (ty - m[1]) / d, v = d / 3.2;
-    for (let i = 1; i <= TN; i++) { const p = tongue.P[i], q = i / TN; tongue.O[i] = [p[0] - dx * v * q, p[1] - dy * v * q]; }
+    Object.assign(tongue, { state: 'strike', fly, rest: d * 1.15, goal: d, stiff: .9, onDone, timer: 0, dir: [(tx - m[0]) / d, (ty - m[1]) / d], prevClub: [...tongue.P[TN]] });
+    cham.joltV += .5;
+    const dx = (tx - m[0]) / d, dy = (ty - m[1]) / d, v = d / 3.4;
+    for (let i = 1; i <= TN; i++) { const p = tongue.P[i], q = Math.pow(i / TN, 1.4); tongue.O[i] = [p[0] - dx * v * q, p[1] - dy * v * q]; }
   }
   function tongueStep() {
-    const T = tongue; if (T.state === 'in') return;
-    const m = mouthWorld(); T.P[0] = [...m]; T.O[0] = [...m];
-    const damp = T.state === 'aim' ? .84 : T.state === 'retract' ? .86 : .985, G = T.state === 'strike' ? .02 : .07;
-    for (let i = 1; i <= TN; i++) { const p = T.P[i], o = T.O[i], vx = (p[0] - o[0]) * damp, vy = (p[1] - o[1]) * damp; T.O[i] = [p[0], p[1]]; p[0] += vx; p[1] += vy + G; }
-    const club = T.P[TN];
-    if (T.state === 'aim') { const f = T.fly, dx = f.x - m[0], dy = f.y - m[1], d = Math.hypot(dx, dy) || 1; club[0] += (m[0] + dx / d * T.rest - club[0]) * .11; club[1] += (m[1] + dy / d * T.rest - club[1]) * .11; }
-    if (T.state === 'strike' && !T.fly.caught) { club[0] += (T.fly.x - club[0]) * .3; club[1] += (T.fly.y - club[1]) * .3; T.rest = Math.max(T.rest, Math.hypot(T.fly.x - m[0], T.fly.y - m[1]) + 4); }
-    const segRest = T.rest / TN;
-    for (let it = 0; it < 14; it++) for (let i = 1; i <= TN; i++) {
-      const a = T.P[i - 1], b = T.P[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || .0001;
-      const diff = (d - segRest) / d * T.stiff, wa = i === 1 ? 0 : 1, wb = i === TN ? .3 : 1, s = wa + wb;
-      a[0] += dx * diff * wa / s; a[1] += dy * diff * wa / s; b[0] -= dx * diff * wb / s; b[1] -= dy * diff * wb / s;
+    const T = tongue;
+    T.clubV += (1 - T.clubS) * .3; T.clubV *= .8; T.clubS += T.clubV;    // the sticky tip jiggles back into shape
+    T.waveT += 1 / 60; T.waveA *= .94;
+    if (T.state === 'in') return;
+    const m = mouthWorld(), st = T.state; T.P[0] = [...m]; T.O[0] = [...m];
+    const damp = st === 'aim' ? .86 : st === 'strike' ? .992 : st === 'retract' ? .82 : .9, G = st === 'strike' ? .015 : .06, trem = st === 'aim' ? .22 : st === 'retract' ? .32 : .08;
+    for (let i = 1; i <= TN; i++) {
+      const p = T.P[i], o = T.O[i], vx = (p[0] - o[0]) * damp, vy = (p[1] - o[1]) * damp;
+      T.O[i] = [p[0], p[1]]; p[0] += vx + (Math.random() - .5) * trem; p[1] += vy + G + (Math.random() - .5) * trem;
     }
-    if (T.state === 'strike') {
+    const club = T.P[TN];
+    if (st === 'aim') {
+      // the reach is never steady: a slow searching sway and a fine tremor
+      const f = T.fly, dx = f.x - m[0], dy = f.y - m[1], d = Math.hypot(dx, dy) || 1;
+      const r = T.rest + Math.sin(time * 5.3) * 1.6 + Math.sin(time * 11.7) * .7, sw = Math.sin(time * 2.3) * .06 + Math.sin(time * 4.9) * .03;
+      const ux = dx / d, uy = dy / d, ax = ux * Math.cos(sw) - uy * Math.sin(sw), ay = ux * Math.sin(sw) + uy * Math.cos(sw);
+      club[0] += (m[0] + ax * r - club[0]) * .1; club[1] += (m[1] + ay * r - club[1]) * .1;
+    }
+    if (st === 'strike' && !T.fly.caught) { club[0] += (T.fly.x - club[0]) * .25; club[1] += (T.fly.y - club[1]) * .25; T.goal = Math.max(T.goal, Math.hypot(T.fly.x - m[0], T.fly.y - m[1])); }
+    if (st === 'stuck') T.rest += (T.goal * .96 - T.rest) * .35;
+    const segRest = T.rest / TN, bend = st === 'aim' ? .12 : st === 'strike' ? .04 : .07;
+    for (let it = 0; it < 12; it++) {
+      for (let i = 1; i <= TN; i++) {
+        const a = T.P[i - 1], b = T.P[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || .0001;
+        const diff = (d - segRest) / d * T.stiff, wa = i === 1 ? 0 : 1, wb = i === TN ? .3 : 1, s = wa + wb;
+        a[0] += dx * diff * wa / s; a[1] += dy * diff * wa / s; b[0] -= dx * diff * wb / s; b[1] -= dy * diff * wb / s;
+      }
+      for (let i = 1; i < TN; i++) { const a = T.P[i - 1], b = T.P[i], n = T.P[i + 1]; b[0] += ((a[0] + n[0]) / 2 - b[0]) * bend; b[1] += ((a[1] + n[1]) / 2 - b[1]) * bend; }
+    }
+    const impact = () => { for (let i = 1; i <= TN; i++) { const q = T.P[i], o = T.O[i]; T.O[i] = [q[0] - (q[0] - o[0]) * .35, q[1] - (q[1] - o[1]) * .35]; } T.fly.caught = true; T.state = 'stuck'; T.hold = 7; T.clubS = .5; T.clubV = 0; T.waveA = 7; T.waveT = 0; };
+    if (st === 'strike') {
       T.timer++;
-      const f = T.fly, dd = Math.hypot(club[0] - f.x, club[1] - f.y), ext = Math.hypot(club[0] - m[0], club[1] - m[1]);
-      if (!f.caught && dd < 16) { f.caught = true; T.state = 'stuck'; T.hold = 4; }
-      else if (ext > T.rest * .95 || T.timer > 14) { if (!f.caught && dd < 24) f.caught = true; T.state = f.caught ? 'stuck' : 'retract'; T.hold = 4; }
-    } else if (T.state === 'stuck') { if (--T.hold <= 0) { T.state = 'retract'; T.stiff = .75; } }
-    else if (T.state === 'retract') {
-      T.rest = Math.max(1, T.rest * .8 - 1.4);
-      if (T.rest <= 1.5 && Math.hypot(club[0] - m[0], club[1] - m[1]) < 7) {
+      // swept test: did the club pass the fly between last frame and this one?
+      const f = T.fly, a = T.prevClub, bx = club[0] - a[0], by = club[1] - a[1], bl = bx * bx + by * by || 1;
+      const tt = clamp(((f.x - a[0]) * bx + (f.y - a[1]) * by) / bl, 0, 1), dd = Math.hypot(a[0] + bx * tt - f.x, a[1] + by * tt - f.y);
+      const ext = Math.hypot(club[0] - m[0], club[1] - m[1]);
+      T.prevClub = [...club];
+      if (!f.caught && dd < 18) { club[0] = f.x; club[1] = f.y; impact(); }
+      else if ((T.timer > 3 && ext > T.rest * .96) || T.timer > 14) { T.state = 'retract'; T.stiff = .7; T.waveA = 4; T.waveT = 0; }
+    } else if (st === 'stuck') { if (--T.hold <= 0) { T.state = 'retract'; T.stiff = .72; } }
+    else if (st === 'retract') {
+      T.rest = Math.max(1, T.rest * .85 - .9);
+      // nothing goes back past the lips
+      const d0 = T.dir || [1, 0];
+      for (let i = 1; i <= TN; i++) { const q = T.P[i], k = (q[0] - m[0]) * d0[0] + (q[1] - m[1]) * d0[1]; if (k < 0) { q[0] -= d0[0] * k; q[1] -= d0[1] * k; T.O[i] = [...q]; } }
+      if (T.rest <= 3 && Math.hypot(club[0] - m[0], club[1] - m[1]) < 14) {
         T.state = 'in';
-        if (T.fly && T.fly.caught) { flies = flies.filter(f => f !== T.fly); cham.gulp = 1; cham.skinT += 1; }
+        if (T.fly && T.fly.caught) { flies = flies.filter(f => f !== T.fly); cham.gulp = 1; cham.chew = 1; }
         T.fly = null; const cb = T.onDone; T.onDone = null; cb && cb();
       }
     }
-    if (T.fly && T.fly.caught) { T.fly.x = club[0]; T.fly.y = club[1]; }
+    if (T.fly && T.fly.caught) { const prev = T.P[TN - 1], a = Math.atan2(club[1] - prev[1], club[0] - prev[0]); T.fly.x = club[0] + Math.cos(a) * 5; T.fly.y = club[1] + Math.sin(a) * 5; }
   }
   function flyStep(f, dt) {
     f.ph += dt; f.life += dt; if (f.caught) return;
@@ -841,10 +947,13 @@
     if (f.life > 11 && f.mode !== 'leave') { f.mode = 'leave'; f.ax = 3000; f.ay = 300; }
   }
   function chamStep(dt) {
-    cham.gulp = Math.max(0, cham.gulp - dt * 2.2);
-    cham.skin += (cham.skinT - cham.skin) * Math.min(1, dt * 2);
-    if (phase === 'live') cham.skinT += dt * .015;
-    const jawT = tongue.state === 'aim' ? .2 : tongue.state === 'in' ? (cham.lock > .25 ? .08 : 0) : .5;
+    cham.gulp = Math.max(0, cham.gulp - dt * 1.5); cham.chew = Math.max(0, cham.chew - dt * 1.2);
+    // colour runs on its own clock, whatever the tongue is doing
+    if (time > cham.nextShift) { cham.skinT = Math.floor(cham.skinT) + (Math.random() < .3 ? 2 : 1); cham.nextShift = time + 7 + Math.random() * 7; }
+    cham.skin += (cham.skinT - cham.skin) * Math.min(1, dt * .7);
+    cham.joltV += -cham.jolt * .35; cham.joltV *= .78; cham.jolt += cham.joltV;
+    const st = tongue.state;
+    const jawT = st === 'aim' ? .22 : st === 'strike' || st === 'stuck' ? .55 : st === 'retract' ? .45 : cham.chew > 0 ? .14 * Math.abs(Math.sin(cham.chew * Math.PI * 4)) : cham.lock > .25 ? .08 : 0;
     cham.jaw += (jawT - cham.jaw) * Math.min(1, dt * 18);
     cham.blink = Math.max(0, cham.blink - dt * 6); if (Math.random() < dt * .25) cham.blink = 1;
     const m = mouthWorld(); let target = null, best = 1e9;
@@ -852,7 +961,7 @@
     const look = target ? [target.x, target.y] : (time - pointerSeen < 3 && pointerWorld) ? pointerWorld : toWorld(520, 150);
     const [lx, ly] = toLocal(...look), ex = lx - CH.EYE[0], ey = ly - CH.EYE[1], el = Math.hypot(ex, ey) || 1;
     cham.eye[0] += (ex / el - cham.eye[0]) * Math.min(1, dt * 10); cham.eye[1] += (ey / el - cham.eye[1]) * Math.min(1, dt * 10);
-    if (phase !== 'live' || tongue.state !== 'in' || !target) { cham.lock = 0; return; }
+    if (phase !== 'live' || st !== 'in' || !target || cham.chew > 0) { cham.lock = 0; return; }
     const inFront = target.x > m[0] + 25 && target.y > m[1] - 130 && target.y < m[1] + 90;
     if (best < 240 && inFront && target.mode !== 'leave') { cham.lock += dt; if (cham.lock > .5) { cham.lock = 0; strike(target); } }
     else cham.lock = Math.max(0, cham.lock - dt);
@@ -863,7 +972,6 @@
     const skin = rgb(mix(sk, PAPER, .18)), light = rgb(mix(sk, PAPER, .55)), bar = rgb(mix(br, PAPER, .1));
     const breathe = 1 + Math.sin(time * 2.2) * .012, wood = rgb(mix('#a07a5a', PAPER, .3));
     c.save(); c.translate(CH.CX, CH.CY); c.scale(CH.CS, CH.CS); c.lineCap = 'round'; c.lineJoin = 'round';
-    // branch: outline, wash, then grain lines cut along it
     c.strokeStyle = INKS; c.lineWidth = 13.5; c.stroke(CH.branch);
     c.strokeStyle = wood; c.lineWidth = 11; c.stroke(CH.branch);
     for (const [dy, a, dash] of [[2.2, .6, [16, 5, 30, 7]], [4, .5, [7, 8, 22, 4]], [-1.5, .3, [30, 12]]]) { c.save(); c.translate(0, dy); c.strokeStyle = rgb(INK, a); c.lineWidth = .8; c.setLineDash(dash); c.stroke(CH.branch); c.restore(); }
@@ -876,10 +984,11 @@
       c.beginPath(); c.ellipse(l / 2, 0, l / 2, 4.2, 0, 0, 7); c.fill(); c.stroke();
       c.lineWidth = .6; c.beginPath(); c.moveTo(1, 0); c.lineTo(l - 2, 0); c.stroke(); c.restore();
     }
+    // the whole animal lurches forward a touch as the tongue fires
+    c.translate(cham.jolt * 4, 0);
     c.strokeStyle = INKS; c.lineWidth = 16; c.stroke(CH.tail); c.strokeStyle = skin; c.lineWidth = 12.5; c.stroke(CH.tail);
     c.save(); c.translate(1.5, 2); c.strokeStyle = rgb(INK, .45); c.lineWidth = .8; c.setLineDash([3, 3]); c.stroke(CH.tail); c.restore(); c.setLineDash([]);
     c.strokeStyle = INKS; c.lineWidth = 12.5; c.stroke(CH.legB); c.strokeStyle = rgb(mix(mix(sk, INK, .15), PAPER, .15)); c.lineWidth = 9; c.stroke(CH.legB);
-    // body: the wash first, then the engraver's work on top
     c.save(); c.translate(240, 186); c.scale(1, breathe); c.translate(-240, -186);
     c.fillStyle = skin; c.fill(CH.body);
     c.save(); c.clip(CH.body);
@@ -903,7 +1012,8 @@
       c.fillStyle = light; c.strokeStyle = INKS; c.lineWidth = 1.8;
       c.beginPath(); c.moveTo(piv[0] - 4, piv[1] + 4); c.lineTo(...rt); c.lineTo(rt[0] - 3, rt[1] + 6); c.lineTo(piv[0] - 6, piv[1] + 12); c.closePath(); c.fill(); c.stroke();
     } else { c.strokeStyle = INKS; c.lineWidth = 1.8; c.stroke(CH.mouth); }
-    if (cham.gulp > 0) { const g = Math.sin(cham.gulp * Math.PI); c.fillStyle = light; c.strokeStyle = INKS; c.lineWidth = 1.4; c.beginPath(); c.ellipse(292, 170, 12 * g, 7 * g, 0, 0, 7); c.fill(); c.stroke(); }
+    // the swallow: a lump that runs down the throat
+    if (cham.gulp > 0) { const g = Math.sin(cham.gulp * Math.PI), gx = lerp(262, 296, cham.gulp), gy = lerp(181, 168, cham.gulp); c.fillStyle = light; c.strokeStyle = INKS; c.lineWidth = 1.4; c.beginPath(); c.ellipse(gx, gy, 11 * g, 6.5 * g, 0, 0, 7); c.fill(); c.stroke(); }
     c.fillStyle = INKS; c.beginPath(); c.arc(326, 138, 1.5, 0, 7); c.fill();
     const [ex, ey] = CH.EYE, px = ex + cham.eye[0] * 5, py = ey + cham.eye[1] * 5;
     c.fillStyle = skin; c.strokeStyle = INKS; c.lineWidth = 2; c.beginPath(); c.arc(ex, ey, 15, 0, 7); c.fill(); c.stroke();
@@ -914,39 +1024,66 @@
     c.strokeStyle = INKS; c.lineWidth = 12.5; c.stroke(CH.legF); c.strokeStyle = skin; c.lineWidth = 9; c.stroke(CH.legF);
     for (const [fx, fy] of [[168, 205], [281, 205]]) {
       c.fillStyle = skin; c.strokeStyle = INKS; c.lineWidth = 1.5;
-      c.beginPath(); c.ellipse(fx - 4, fy + 4, 4.6, 8, -.35, 0, 7); c.fill(); c.stroke();
-      c.beginPath(); c.ellipse(fx + 5, fy + 5, 4.2, 7.4, .45, 0, 7); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(fx - 4 - cham.jolt * 4, fy + 4, 4.6, 8, -.35, 0, 7); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(fx + 5 - cham.jolt * 4, fy + 5, 4.2, 7.4, .45, 0, 7); c.fill(); c.stroke();
     }
     c.restore();
   }
+
+  // the tongue as living tissue: a ridged sheath at the mouth, a stretchy middle that thins as it
+  // extends, a fleshy club with a sticky cup; tremor all the time, a whip of a wave on impact
   function drawTongue(c) {
     const T = tongue; if (T.state === 'in') return;
     let pts = T.P.map(p => [...p]);
-    for (let r = 0; r < 2; r++) { const out = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; out.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } out.push(pts[pts.length - 1]); pts = out; }
-    let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    const thin = clamp(Math.sqrt(70 / Math.max(70, len)), .62, 1), L = [], Rr = [], n = pts.length;
-    for (let i = 0; i < n; i++) {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, u = i / (n - 1), w = lerp(3.4, 2.3, u) * thin;
-      L.push([pts[i][0] - dy / d * w, pts[i][1] + dx / d * w]); Rr.push([pts[i][0] + dy / d * w, pts[i][1] - dx / d * w]);
+    for (let i = 1; i < TN; i++) {
+      const a = pts[i - 1], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, u = i / TN;
+      const off = T.waveA * Math.sin(u * Math.PI * 3.2 - T.waveT * 40) * Math.sin(u * Math.PI) + (vnoise(i * 1.7, time * 22) - .5) * .9;
+      pts[i] = [pts[i][0] - dy / d * off, pts[i][1] + dx / d * off];
     }
+    for (let r = 0; r < 2; r++) { const out = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; out.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } out.push(pts[pts.length - 1]); pts = out; }
+    const n = pts.length, acc = [0];
+    for (let i = 1; i < n; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const len = acc[n - 1], thin = clamp(Math.sqrt(70 / Math.max(70, len)), .56, 1);
+    const L = [], Rr = [], N = [];
+    for (let i = 0; i < n; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, u = acc[i] / (len || 1);
+      const w = (u < .16 ? lerp(4.3, 3.1, u / .16) : lerp(3.1 * thin, 2.4 * thin, (u - .16) / .84)) * (u > .93 ? 1.12 : 1) * (1 + (vnoise(u * 9, time * 3) - .5) * .12);
+      const nx = -dy / d, ny = dx / d; N.push([nx, ny, w]);
+      L.push([pts[i][0] + nx * w, pts[i][1] + ny * w]); Rr.push([pts[i][0] - nx * w, pts[i][1] - ny * w]);
+    }
+    const lowerIsL = L.reduce((s, p, i) => s + p[1] - Rr[i][1], 0) > 0, low = lowerIsL ? L : Rr, high = lowerIsL ? Rr : L;
     c.beginPath(); c.moveTo(...L[0]); L.forEach(p => c.lineTo(...p)); for (let i = n - 1; i >= 0; i--) c.lineTo(...Rr[i]); c.closePath();
-    c.fillStyle = '#eb94a6'; c.fill(); c.strokeStyle = INKS; c.lineWidth = 1.1; c.stroke();
-    const low = L[0][1] > Rr[0][1] ? L : Rr;
-    c.beginPath(); low.forEach((p, i) => { const q = [lerp(p[0], pts[i][0], .4), lerp(p[1], pts[i][1], .4)]; i ? c.lineTo(...q) : c.moveTo(...q); }); c.strokeStyle = rgb(INK, .45); c.lineWidth = .7; c.setLineDash([2, 2]); c.stroke(); c.setLineDash([]);
-    const club = T.P[TN], prev = T.P[TN - 1], o = T.O[TN], ang = Math.atan2(club[1] - prev[1], club[0] - prev[0]), sp = Math.hypot(club[0] - o[0], club[1] - o[1]);
-    const st = 1 + Math.min(.55, sp * .025), rc = 6.4 * (T.state === 'stuck' ? 1.12 : 1);
-    c.save(); c.translate(club[0], club[1]); c.rotate(ang); c.scale(st, 1 / Math.sqrt(st));
-    c.fillStyle = '#eb94a6'; c.beginPath(); c.ellipse(0, 0, rc * 1.1, rc, 0, 0, 7); c.fill();
-    c.save(); c.clip(); c.strokeStyle = rgb(INK, .5); c.lineWidth = .6; for (let k = -6; k < 8; k += 1.6) { c.beginPath(); c.moveTo(k, rc * .2); c.lineTo(k + 3, rc); c.stroke(); } c.restore();
-    c.strokeStyle = INKS; c.lineWidth = 1.1; c.beginPath(); c.ellipse(0, 0, rc * 1.1, rc, 0, 0, 7); c.stroke();
-    c.beginPath(); c.ellipse(rc * .55, 0, rc * .35, rc * .6, 0, 0, 7); c.stroke();
+    c.fillStyle = '#ec97a9'; c.fill();
+    c.save(); c.clip(); c.beginPath(); c.moveTo(...pts[0]); pts.forEach(p => c.lineTo(...p)); for (let i = n - 1; i >= 0; i--) c.lineTo(...low[i]); c.closePath(); c.fillStyle = 'rgba(196,92,120,.55)'; c.fill(); c.restore();
+    c.strokeStyle = INKS; c.lineWidth = 1.1; c.beginPath(); c.moveTo(...L[0]); L.forEach(p => c.lineTo(...p)); for (let i = n - 1; i >= 0; i--) c.lineTo(...Rr[i]); c.closePath(); c.stroke();
+    // ridges on the sheath: they crowd together as the tongue shortens
+    const sp = lerp(1.6, 3.8, clamp((len - 15) / 170, 0, 1)), ridgeEnd = Math.min(len * .42, 70);
+    c.strokeStyle = rgb(INK, .45); c.lineWidth = .6; c.beginPath();
+    for (let s = 2.5, i = 0; s < ridgeEnd; s += sp) {
+      while (i < n - 2 && acc[i + 1] < s) i++;
+      const [nx, ny, w] = N[i], p = pts[i]; c.moveTo(p[0] + nx * w * .8, p[1] + ny * w * .8); c.lineTo(p[0] - nx * w * .8, p[1] - ny * w * .8);
+    }
+    c.stroke();
+    c.beginPath(); high.forEach((p, i) => { const q = [lerp(p[0], pts[i][0], .45), lerp(p[1], pts[i][1], .45)]; i ? c.lineTo(...q) : c.moveTo(...q); });
+    c.strokeStyle = 'rgba(255,240,240,.75)'; c.lineWidth = .8; c.setLineDash([4, 3, 9, 4]); c.stroke(); c.setLineDash([]);
+    // the club
+    const club = T.P[TN], prev = T.P[TN - 2], o = T.O[TN], ang = Math.atan2(club[1] - prev[1], club[0] - prev[0]), speed = Math.hypot(club[0] - o[0], club[1] - o[1]);
+    const sq = T.clubS * (1 + Math.min(.45, speed * .02)), rc = 6.8;
+    c.save(); c.translate(club[0], club[1]); c.rotate(ang); c.scale(sq, 1 / Math.sqrt(Math.max(.3, sq)));
+    c.beginPath(); c.ellipse(0, 0, rc * 1.15, rc, 0, 0, 7); c.fillStyle = '#ec97a9'; c.fill();
+    c.save(); c.clip(); c.fillStyle = 'rgba(196,92,120,.5)'; c.fillRect(-rc * 2, rc * .1, rc * 4, rc * 2);
+    c.strokeStyle = rgb(INK, .45); c.lineWidth = .55; for (let k = -7; k < 8; k += 1.7) { c.beginPath(); c.moveTo(k, rc * .25); c.lineTo(k + 3, rc); c.stroke(); } c.restore();
+    c.strokeStyle = INKS; c.lineWidth = 1.1; c.beginPath(); c.ellipse(0, 0, rc * 1.15, rc, 0, 0, 7); c.stroke();
+    c.fillStyle = 'rgba(178,70,104,.85)'; c.beginPath(); c.ellipse(rc * .72, 0, rc * .4, rc * .72, 0, 0, 7); c.fill(); c.stroke();
+    c.lineWidth = .6; for (const k of [-.4, 0, .4]) { c.beginPath(); c.arc(-rc * .55, k * rc, rc * .3, -1, 1); c.stroke(); }
+    c.fillStyle = rgb(PAPER, .9); c.beginPath(); c.ellipse(-rc * .25, -rc * .5, rc * .32, rc * .14, -.3, 0, 7); c.fill();
     c.restore();
   }
   function drawFly(c, f) {
     const flap = Math.sin(time * 90 + f.ph * 10), d = f.vx > .05 ? 1 : f.vx < -.05 ? -1 : (f.lastD || 1); f.lastD = d;
     c.save(); c.translate(f.x, f.y); c.scale(d * 1.05, 1.05); c.rotate(clamp(f.vy * .08, -.4, .4));
     c.strokeStyle = INKS; c.lineWidth = .8;
-    for (const lx of [-3, 0, 3]) { c.beginPath(); c.moveTo(lx, 3); c.lineTo(lx - 1.5, 8); c.stroke(); }
+    for (const lx of [-3, 0, 3]) { c.beginPath(); c.moveTo(lx, 3); c.lineTo(lx - 1.5 + (f.caught ? Math.sin(time * 40 + lx) * 1.5 : 0), 8); c.stroke(); }
     if (!f.caught) for (const [wx, ang] of [[-1, -.5], [2, -.15]]) {
       c.save(); c.translate(wx, -2); c.rotate(ang); c.scale(1, .35 + .65 * Math.abs(flap));
       c.fillStyle = rgb(PAPER, .85); c.beginPath(); c.ellipse(-5, -4, 7.5, 3.6, .6, 0, 7); c.fill(); c.lineWidth = .7; c.stroke();
@@ -991,6 +1128,7 @@
     const [chx] = worldToScreen(...toWorld(300, 96)), clear = x => clamp((Math.abs(x - chx) - 140) / 80, 0, 1);
     if (anim.sifaka) { const [x, y] = worldToScreen(anim.sifaka.x, anim.sifaka.y); label(c, x, y, x > vw * .6 ? -1 : 1, 'Propithecus verreauxi', 'Verreaux’s sifaka crosses open ground in sideways leaps', la * fade(x) * clear(x), 60); }
     else if (anim.lemur) { const [x, y] = worldToScreen(anim.lemur.x, anim.lemur.y); label(c, x, y, x > vw * .6 ? -1 : 1, 'Lemur catta', 'Ring-tailed lemurs walk with their tails held high', la * fade(x) * clear(x), 46); }
+    else if (anim.clinger) { const [x, y] = worldToScreen(anim.clinger.x, anim.clinger.y); label(c, x, y, -1, 'Propithecus verreauxi', 'Sifakas cling upright to trunks and leap between them', la * fade(x), 40); }
     else if (anim.cart && anim.cart.a > .5) { const [x, y] = worldToScreen(anim.cart.x, anim.cart.y); label(c, x, y, -1, 'Bos indicus', 'Zebu still pull the carts on the RN8', la * anim.cart.a * fade(x), 30); }
   }
 
@@ -1027,6 +1165,7 @@
     if (phase === 'reveal' || phase === 'live') return;
     document.body.classList.add('revealed');
     if (!PLATE) buildPlate();
+    flies = flies.filter(f => f !== loaderFly);
     phase = 'reveal'; revealAt = time; revealFrom = { ...cam }; revealDur = fast ? 1.6 : 2.8; revealP = 0;
     animAt = time + (fast ? 1.8 : 3.2);
     $('plate-a').textContent = 'Plate II'; $('plate-b').textContent = 'The Avenue of the Baobabs, Menabe';
@@ -1043,7 +1182,6 @@
       shown += (goal - shown) * Math.min(1, dt * 7);
       const p = Math.min(shown, .99), pp = forced === 'loader' ? .6 : p;
       if (forced !== 'loader') setProgress(p);
-      cham.skinT = pp * 4;
       if (tongue.state === 'in') { tongueReset(); Object.assign(tongue, { state: 'aim', fly: loaderFly, stiff: .55 }); }
       const m = mouthWorld(); tongue.rest = lerp(4, Math.hypot(loaderFly.x - m[0], loaderFly.y - m[1]) - 34, pp);
       if (forced !== 'loader' && goal >= 1 && shown > .985) finishLoading();
@@ -1073,7 +1211,7 @@
     else if (PLATE && (phase === 'reveal' || phase === 'hold' || phase === 'live')) { const rp = phase === 'live' ? 2 : revealP; drawWashes(ctx, dpr, rp); drawInk(ctx, dpr, rp); }
     setWorld(ctx, dpr);
     if (phase === 'live' || (phase === 'reveal' && time > animAt - 1)) { ctx.globalAlpha = phase === 'live' ? 1 : clamp(time - animAt + 1, 0, 1); drawAnimals(ctx); ctx.globalAlpha = 1; }
-    setWorld(ctx, dpr); drawChameleon(ctx); drawTongue(ctx); for (const f of flies) drawFly(ctx, f);
+    setWorld(ctx, dpr); drawChameleon(ctx); for (const f of flies) if (f.caught) drawFly(ctx, f); drawTongue(ctx); for (const f of flies) if (!f.caught) drawFly(ctx, f);
     drawLabels(ctx);
   }
 
