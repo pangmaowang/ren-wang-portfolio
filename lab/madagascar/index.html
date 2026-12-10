@@ -34,6 +34,8 @@
     }
     .plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; mix-blend-mode: multiply; }
     .hero canvas { cursor: crosshair; }
+    .hero canvas:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: -6px; }
+    @media (prefers-reduced-motion: reduce) { .hero canvas { cursor: default; } }
     .grain { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .5; z-index: 1; background-image: var(--grain); }
     .plate::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: var(--lamba); z-index: 3; pointer-events: none; }
 
@@ -91,8 +93,9 @@
   </style>
 </head>
 <body class="loading">
+<main>
   <header class="plate hero" id="p1" data-plate="forest">
-    <canvas role="img" aria-label="Plate I, engraved and hand-tinted: a panther chameleon on a branch at the edge of the north-eastern rainforest, with traveller's trees, tree ferns and screw pines along a river."></canvas>
+    <canvas role="img" tabindex="0" aria-label="Plate I, engraved and hand-tinted: a panther chameleon on a branch at the edge of the north-eastern rainforest, with traveller's trees, tree ferns and screw pines along a river. Press Enter to release a fly for the chameleon."></canvas>
     <div class="grain"></div>
     <div class="plate-frame" aria-hidden="true"><span>Plate I</span><span id="plate-b">Reptilia, Chamaeleonidae</span></div>
     <div class="caption" id="caption">
@@ -138,6 +141,7 @@
     <h2>The indri, the fossa, the leaf-tailed gecko</h2>
     <p>Engraved and tinted in the browser, one line at a time.</p>
   </section>
+</main>
 
 <script>
 (() => {
@@ -146,7 +150,6 @@
   const embedded = qs.has('embed');
   const forced = qs.get('state');
   const $ = id => document.getElementById(id);
-  const ctx = document.createElement('canvas').getContext('2d');   // for patterns
   /* ================================================================ utils */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -212,7 +215,6 @@
     return out;
   })();
   // a sifaka will cling to the two nearest trunks on the right and leap between them
-  const CLING = (() => { const r = TREES.filter(t => t.X > 0 && t.X < 10 && t.z < 45).sort((a, b) => a.z - b.z); return r.length > 1 ? [r[0], r[1]] : null; })();
   const HUTS = [{ X: 14.6, z: 33, w: 3, h: 1.9, stall: true }, { X: 18.6, z: 37, w: 3.6, h: 2.2 }, { X: 23.2, z: 44, w: 3.4, h: 2.1 }, { X: 27.4, z: 40, w: 3.8, h: 2.3 }];
 
   /* ======================================== the panther chameleon (local) */
@@ -238,7 +240,7 @@
   const fromHsl = ([h, s, l]) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, k = Math.floor(h / 60) % 6, [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][k]; return [r, g, b].map(v => Math.round((v + m) * 255)); };
   const mixHue = (a, b, t) => { const A = toHsl(hex(a)), B = toHsl(hex(b)); let dh = B[0] - A[0]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; return fromHsl([(A[0] + dh * t + 360) % 360, lerp(A[1], B[1], t), lerp(A[2], B[2], t)]); };
   const skinAt = v => { const n = SKINS.length, i = ((Math.floor(v) % n) + n) % n, j = (i + 1) % n, f = v - Math.floor(v); return [mixHue(SKINS[i][0], SKINS[j][0], f), mixHue(SKINS[i][1], SKINS[j][1], f)]; };
-  const stipple = (() => { const t = document.createElement('canvas'); t.width = t.height = 9; const g = t.getContext('2d'); g.fillStyle = 'rgba(43,29,22,.42)'; g.beginPath(); g.arc(3, 3, .9, 0, 7); g.fill(); g.beginPath(); g.arc(7.5, 7.5, .7, 0, 7); g.fill(); const p = ctx.createPattern(t, 'repeat'); p.setTransform && p.setTransform(new DOMMatrix().scale(.7)); return p; })();
+  const stipple = (() => { const t = document.createElement('canvas'); t.width = t.height = 9; const g = t.getContext('2d'); g.fillStyle = 'rgba(43,29,22,.42)'; g.beginPath(); g.arc(3, 3, .9, 0, 7); g.fill(); g.beginPath(); g.arc(7.5, 7.5, .7, 0, 7); g.fill(); const p = g.createPattern(t, 'repeat'); p.setTransform && p.setTransform(new DOMMatrix().scale(.7)); return p; })();
   const BR = (() => {
     const segs = [[[-760, 216], [-430, 206], [-200, 216], [40, 209]], [[40, 209], [190, 205], [330, 211], [452, 204]]], o = [];
     for (const [a, b, c2, d] of segs) for (let k = 0; k < 60; k++) { const t = k / 60, u = 1 - t; o.push([0, 1].map(j => u * u * u * a[j] + 3 * u * u * t * b[j] + 3 * u * t * t * c2[j] + t * t * t * d[j])); }
@@ -347,7 +349,7 @@
       }
       emit(q.slice(start), w, a);
     };
-    const E = { R, px, x0w, x1w, y0w, y1w, V, groundZ: () => 4000 };
+    const E = { R, px, x0w, x1w, y0w, y1w, V };
     // a polyline in world units; z is a depth in metres, 'g' for the ground at that point, or 1e8 for the sky
     const stroke = (pts, w, a, z = 1e8, opt = {}) => {
       if (a <= .02) return;
@@ -467,9 +469,12 @@
   }
   function bakePlate(p) {
     const saved = { ...p.cam }; Object.assign(p.cam, p.HERO, { z: 1 });
+    if (p.bake) p.bake.width = 0;
     p.bake = document.createElement('canvas'); p.bake.width = p.canvas.width; p.bake.height = p.canvas.height;
     const b = p.bake.getContext('2d'); drawWashes(p, b, 2); drawInk(p, b, 2);
     Object.assign(p.cam, saved);
+    // the scratch sheets are only needed to make the bake; let the memory go (they are remade on a rebuild)
+    for (const k of ['washCv', 'skyCv', 'washBake']) if (p[k]) { p[k].width = 0; p[k] = null; }
   }
   function startReveal(p, dur) {
     if (!p.data) buildPlate(p);
@@ -674,7 +679,6 @@
       }
     }
     for (const sd of sides) {   // bunds: doubled near, single far
-      const Xmin = Math.min(...sd.xs), Xmax = Math.max(...sd.xs);
       for (let i = 0; i < sd.xs.length - 1; i++) { const zc = zCol(sd, i), xa = sd.xs[i], xb = sd.xs[i + 1]; for (const z of zc) { stroke(gline(xa, z, xb, z), .7 * px, .7, 'g', { keep: (x, y) => vnoise(x * .05, y * .2) > .12 }); if (z < 30) stroke(gline(xa, z * .985, xb, z * .985), .5 * px, .45, 'g'); } }
       for (const X of sd.xs) { stroke(gline(X, zLines[0], X, zLines[zLines.length - 1]), .7 * px, .65, 'g'); if (Math.abs(X) < 40) stroke(gline(X + .35 * sd.dir, zLines[0], X + .35 * sd.dir, zLines[zLines.length - 1]), .5 * px, .4, 'g'); }
     }
@@ -841,7 +845,6 @@
      Standing on a bank, looking across a clearing to a river with the forest wall on the left. */
   const FO = { HZ: 520, VPX: 820, F: 600, EYE: 2 };
   const Pf = (X, z) => [FO.VPX + X * FO.F / z, FO.HZ + FO.EYE * FO.F / z];
-  const Phf = (X, z, h) => [FO.VPX + X * FO.F / z, FO.HZ - (h - FO.EYE) * FO.F / z];
   const groundZf = y => y > FO.HZ + .3 ? FO.EYE * FO.F / (y - FO.HZ) : 4000;
   const riverAt = z => { const c = 9.5 + .12 * z + 2.5 * Math.sin(z / 14), hw = 5 + .02 * z; return [c - hw, c + hw]; };
   const FTREES = (() => {
@@ -867,7 +870,7 @@
 
     /* ---- geometry */
     const trees = FTREES.map(t => {
-      const s = FF / t.z, [x0, y0] = Pf(t.X, t.z), W = t.D * s, top = y0 - (t.H - EY) * s - EY * s * 0 , R2 = rng(t.seed), nl = noise1(R2), lean = (R2() - .5) * .03;
+      const s = FF / t.z, [x0, y0] = Pf(t.X, t.z), W = t.D * s, top = y0 - (t.H - EY) * s, R2 = rng(t.seed), nl = noise1(R2), lean = (R2() - .5) * .03;
       const L = [], Rt = [];
       for (let i = 0; i <= 30; i++) { const u = i / 30, y = lerp(y0, top, u), hw = W / 2 * (1 + (t.but ? .9 * Math.exp(-u * 30) : .15 * Math.exp(-u * 25)) - .25 * u), cx = x0 + lean * (y0 - y); L.push([cx - hw * (1 + .04 * nl(u * 6)), y]); Rt.push([cx + hw * (1 + .04 * nl(u * 6 + 9)), y]); }
       const poly = []; L.forEach(q => poly.push(q[0], q[1])); for (let i = Rt.length - 1; i >= 0; i--) poly.push(Rt[i][0], Rt[i][1]);
@@ -880,7 +883,7 @@
       const s = FF / rv.z, [bx, by] = Pf(rv.X, rv.z), th = rv.h * s, tw = .45 * s, tx = bx, ty = by - th, leaves = [];
       for (let k = 0; k < 18; k++) {
         const u = k / 17, ang = lerp(.2, Math.PI - .2, u), droop = Math.pow(1 - Math.sin(ang), 1.6) * .9 * (u < .5 ? 1 : -1);
-        const a2 = ang - droop * (u < .5 ? 1 : 1), d = [Math.cos(ang), -Math.sin(ang)], d2 = [Math.cos(a2), -Math.sin(a2)];
+        const a2 = ang - droop, d = [Math.cos(ang), -Math.sin(ang)], d2 = [Math.cos(a2), -Math.sin(a2)];
         const pl0 = rv.r * .55 * s * (1 - .25 * Math.abs(u - .5)), pe = [tx + d[0] * pl0, ty + d[1] * pl0], bl = rv.r * .6 * s, bw = rv.r * .11 * s;
         const edgeL = [], edgeR = [];
         for (let q = 0; q <= 12; q++) { const t = q / 12, cx = pe[0] + d2[0] * bl * t, cy = pe[1] + d2[1] * bl * t + (Math.abs(d2[0]) * bl * .15 * t * t), w = bw * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), .6); edgeL.push([cx - d2[1] * w, cy + d2[0] * w]); edgeR.push([cx + d2[1] * w, cy - d2[0] * w]); }
@@ -1642,10 +1645,8 @@
   }
 
   const shadowAt = (c, x, rx, ry) => { const a = c.globalAlpha; c.globalAlpha = a * .16; c.fillStyle = INKS; c.beginPath(); c.ellipse(x, 0, rx, ry, 0, 0, 7); c.fill(); c.globalAlpha = a; };
-  let spinyAt = -1;
   function stepSpiny(p, dt) {
     if (p.state !== 'live' && !(p.state === 'reveal' && p.revealP > .5)) return;
-    if (spinyAt < 0) spinyAt = time;
     troop.forEach((L, i) => lemurStep(L, dt, i ? troop[i - 1] : null));
     if (troop.every(L => (L.dir > 0 && L.X > 8.5) || (L.dir < 0 && L.X < -7.5))) resetTroop(-troop[0].dir);
     dancers.forEach(D => dancerStep(D, dt));
@@ -1671,7 +1672,6 @@
     }
     {
       const P0 = clingerPose(), x = SPx.VPX + P0.X * SPx.F / P0.z, y = SPx.HZ - (P0.h - SPx.EYE) * SPx.F / P0.z, s = SPx.F / P0.z * .0105;
-      p.anim.clinger = { x, y: y - 100 * s };
       items.push({ z: P0.z - .3, draw: () => { c.save(); c.translate(x, y); c.rotate(P0.rot); c.globalAlpha = a0; c.scale(s * (Math.abs(P0.sx) < .02 ? .02 : P0.sx), s); inked(c, col => drawClinger(c, P0, col), sifCol, kpx / s); c.restore(); } });
     }
     items.sort((a, b) => b.z - a.z).forEach(i => i.draw());
@@ -2019,7 +2019,7 @@
     }
     if (phase !== 'live') return;
     const la = reduce ? 1 : clamp((time - p.liveAt - .8) * 1.2, 0, 1);
-    { const [hx, hy] = worldToScreen(p, ...toWorld(300, 96)); label(c, hx, hy, 1, 'Furcifer pardalis', 'Click anywhere to release a fly', la, 40); }
+    { const [hx, hy] = worldToScreen(p, ...toWorld(300, 96)); label(c, hx, hy, 1, 'Furcifer pardalis', reduce ? 'Its tongue can outreach its body' : 'Click anywhere to release a fly', la, 40); }
     if (!wide) return;
     { const rv = RAVENALA[0], [x0, y0] = Pf(rv.X, rv.z), [x, y] = worldToScreen(p, x0 + rv.r * FO.F / rv.z * .62, y0 - (rv.h + rv.r * .3) * FO.F / rv.z); label(c, x, y, 1, 'Ravenala madagascariensis', 'Traveller’s tree, its leaves fanned in one plane', la, 10); }
   }
@@ -2045,19 +2045,23 @@
   const MIN = embedded ? 700 : 2800, t0 = performance.now();
   document.fonts.ready.then(() => { fontsReady = true; });
   const pct = $('pct');
-  const setProgress = p => { const n = Math.round(p * 100); pct.textContent = `Loading the island ${n}%`; pct.setAttribute('aria-valuenow', n); };
+  let lastPct = -1;
+  const setProgress = p => { const n = Math.round(p * 100); if (n === lastPct) return; lastPct = n; pct.textContent = `Loading the island ${n}%`; pct.setAttribute('aria-valuenow', n); };
   hero.state = 'loading';
 
   function finishLoading() { phase = 'strike'; pct.textContent = 'Got it.'; pct.setAttribute('aria-valuenow', 100); strike(loaderFly, () => setTimeout(() => revealHero(false), reduce ? 0 : 380)); }
   function revealHero(fast) {
     if (phase === 'reveal' || phase === 'live') return;
     flies = flies.filter(f => f !== loaderFly);
-    document.body.classList.add('revealed');
+    document.body.classList.add('revealed'); settleControls();
     phase = 'reveal'; startReveal(hero, fast ? 1.6 : 2.8);
     $('plate-b').textContent = 'Furcifer pardalis, north-east coast';
     setTimeout(() => document.body.classList.remove('loading'), fast ? 800 : 2200);
   }
-  $('skip').addEventListener('click', () => { if (phase === 'loading' || phase === 'strike') { tongue.state = 'in'; revealHero(true); } });
+  // the loader caption leaves the tab order once it has gone; the title joins it once it is there
+  function settleControls() { $('caption').inert = true; $('title').inert = false; }
+  $('title').inert = true;
+  $('skip').addEventListener('click', () => { if (phase === 'loading' || phase === 'strike') { Object.assign(tongue, { state: 'in', fly: null, onDone: null }); revealHero(true); } });
 
   let spawnAt = 5;
   function step(dt) {
@@ -2072,7 +2076,12 @@
       const m = mouthWorld(); tongue.rest = lerp(4, Math.hypot(loaderFly.x - m[0], loaderFly.y - m[1]) - 34, pp);
       if (forced !== 'loader' && goal >= 1 && shown > .985) finishLoading();
     }
-    for (const p of plates) if (p.state === 'reveal') revealStep(p);
+    // a plate only engraves while it can be seen: scrolled past, it waits where it was
+    for (const p of plates) if (p.state === 'reveal') { if (!p.inView && p !== hero) p.revealAt += dt; else revealStep(p); }
+    if (pending.size && phase === 'live' && fontsReady && !idleQueued) {
+      idleQueued = true;
+      idle(() => { idleQueued = false; const p = pending.values().next().value; pending.delete(p); if (p && !p.data) { buildPlate(p); bakeWashes(p); } });
+    }
     if (phase === 'reveal' && hero.state === 'live') phase = 'live';
     if (phase === 'live' && hero.inView && !reduce) {
       spawnAt -= dt;
@@ -2090,7 +2099,7 @@
   function renderPlate(p) {
     const c = p.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, p.canvas.width, p.canvas.height);
     if (p.state === 'live' && p.bake) c.drawImage(p.bake, 0, 0);
-    else if (p.data && (p.state === 'reveal' || p.state === 'hold')) { drawWashes(p, c, p.revealP); drawInk(p, c, p.revealP); }
+    else if (p.data && p.state === 'reveal') { drawWashes(p, c, p.revealP); drawInk(p, c, p.revealP); }
     setWorld(p, c, p.dpr); SPEC[p.kind].animate(p, c);
     c.setTransform(p.dpr, 0, 0, p.dpr, 0, 0); SPEC[p.kind].labels(p, c);
   }
@@ -2114,25 +2123,40 @@
     const near = Math.hypot(wx - m[0], wy - m[1]) < 230 && wx > m[0] + 25;
     flies.push(newFly(wx, wy, 'wander', near ? [wx, wy] : [m[0] + 150 + Math.random() * 50, m[1] - 30 + Math.random() * 40]));
   });
-  addEventListener('message', e => { if (e.data === 'lab:pause') { paused = true; stop(); } if (e.data === 'lab:play') { paused = false; play(); } });
+  const releaseFly = () => { const m = mouthWorld(); flies.push(newFly(m[0] + 170 + Math.random() * 40, m[1] - 20 + Math.random() * 30, 'wander', [m[0] + 150 + Math.random() * 50, m[1] - 30 + Math.random() * 40])); };
+  hero.canvas.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && phase === 'live' && !reduce && flies.length < 3) { e.preventDefault(); releaseFly(); } });
+  addEventListener('message', e => { if (e.source !== parent) return; if (e.data === 'lab:pause') { paused = true; stop(); } if (e.data === 'lab:play') { paused = false; play(); } });
 
   // plates engrave themselves when they come into view; they are prepared a screen ahead
+  const rebuild = p => { p.dirty = false; buildPlate(p); if (p.state === 'live') bakePlate(p); };
   const seen = new IntersectionObserver(es => es.forEach(e => {
     const p = plates.find(q => q.el === e.target); p.inView = e.isIntersecting;
+    if (p.inView && p.dirty) rebuild(p);
     if (p.inView && p !== hero && p.state === 'idle' && !reduce) { if (!p.data) buildPlate(p); Object.assign(p.cam, p.HERO, { z: 1.05 }); startReveal(p, 2.4); }
-    if (p.inView) play();
+    if (p.inView) { play(); if (!running && p.vw) renderPlate(p); }
   }), { threshold: .3 });
+  // the next plates are prepared in idle time once the hero is up, never while the loader is playing
+  const pending = new Set(); let idleQueued = false;
+  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1500 }) : f => setTimeout(f, 60);
   const ahead = new IntersectionObserver(es => es.forEach(e => {
     const p = plates.find(q => q.el === e.target);
-    if (e.isIntersecting && !p.data && p !== hero) setTimeout(() => { if (!p.data) { buildPlate(p); bakeWashes(p); } }, 30);
+    if (!e.isIntersecting || p === hero) return;
+    if (p.dirty) idle(() => p.dirty && rebuild(p));
+    else if (!p.data) pending.add(p);
   }), { rootMargin: '120% 0px' });
   plates.forEach(p => { seen.observe(p.el); ahead.observe(p.el); });
 
   let rebuildTimer = 0;
   addEventListener('resize', () => {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    if (!plates.some(p => p.el.clientWidth !== p.vw || p.el.clientHeight !== p.vh || dpr !== p.dpr)) return;   // e.g. a mobile URL bar
     plates.forEach(layoutPlate);
     clearTimeout(rebuildTimer);
-    rebuildTimer = setTimeout(() => plates.forEach(p => { if (p.data) { buildPlate(p); if (p.state === 'live') bakePlate(p); } }), 160);
+    // plates on screen are redrawn now; the others when they next come near
+    rebuildTimer = setTimeout(() => {
+      plates.forEach(p => { if (!p.data) return; if (p.inView || p === hero) rebuild(p); else p.dirty = true; });
+      if (!running) render();
+    }, 160);
     if (!running) render();
   });
 
@@ -2150,7 +2174,7 @@
   if (forced === 'loader') setProgress(.6);
   const goLive = p => { if (!p.data) buildPlate(p); p.state = 'live'; Object.assign(p.cam, p.HERO, { z: 1 }); bakePlate(p); p.el.classList.add('shown'); p.liveAt = -10; };
   if (forced === 'hero' || forced === 'all' || reduce) {
-    document.body.classList.add('revealed'); document.body.classList.remove('loading');
+    document.body.classList.add('revealed'); document.body.classList.remove('loading'); settleControls();
     $('plate-b').textContent = 'Furcifer pardalis, north-east coast';
     phase = 'live'; flies = []; hero.state = 'idle'; layoutPlate(hero);
     time = 10 + parseFloat(qs.get('t') || '0');
