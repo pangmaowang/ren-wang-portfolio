@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Madagascar · A field guide to an island that went its own way</title>
-  <meta name="description" content="An engraved, hand-tinted field guide to Madagascar: the Avenue of the Baobabs, lemurs and a panther chameleon. A front-end piece by Ren Wang.">
+  <meta name="description" content="A field guide to Madagascar in engraved, hand-tinted plates: a panther chameleon at the rainforest edge, the Avenue of the Baobabs, and lemurs in the spiny forest. A front-end piece by Ren Wang.">
   <link rel="canonical" href="https://pangmaowang.github.io/ren-wang-portfolio/lab/madagascar/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,13 +28,14 @@
     body.loading { overflow: hidden; }
     :focus-visible { outline: 2px solid #b5452a; outline-offset: 3px; }
 
-    .hero {
-      position: relative; height: 100svh; min-height: 600px; overflow: hidden; isolation: isolate;
+    .plate {
+      position: relative; height: 100svh; min-height: 620px; overflow: hidden; isolation: isolate;
       background: radial-gradient(140% 110% at 50% 42%, #f4ebd8 52%, #e6d6b6 100%);
     }
-    #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; mix-blend-mode: multiply; cursor: crosshair; }
-    .grain { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .5; z-index: 1; }
-    .hero::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: var(--lamba); z-index: 3; pointer-events: none; }
+    .plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; mix-blend-mode: multiply; }
+    .hero canvas { cursor: crosshair; }
+    .grain { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .5; z-index: 1; background-image: var(--grain); }
+    .plate::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: var(--lamba); z-index: 3; pointer-events: none; }
 
     .plate-frame {
       position: absolute; inset: 18px 18px 58px; z-index: 2; pointer-events: none;
@@ -68,9 +69,15 @@
     .begin svg { width: 26px; height: 18px; }
     .begin:hover { background: #4a3226; }
 
-    .next { position: relative; padding: 96px 24px 120px; text-align: center; background: var(--paper); }
-    .next p { margin: 0 auto; max-width: 30rem; font: italic 400 20px/1.5 var(--serif); color: var(--ink-soft); }
-    .next h2 { margin: 6px 0 12px; font: 400 clamp(32px, 4vw, 48px)/1.1 var(--display); }
+    .plate-text { position: absolute; z-index: 4; left: max(32px, 6vw); top: max(56px, 10vh); max-width: 25rem; opacity: 0; transition: opacity 1.2s 1.4s; }
+    .plate.shown .plate-text { opacity: 1; }
+    .plate-text .no { margin: 0 0 4px; font: italic 400 17px/1.2 var(--serif); color: var(--ink-soft); }
+    .plate-text h2 { margin: 0 0 14px; font: 400 clamp(40px, 5vw, 68px)/.95 var(--display); letter-spacing: -0.01em; }
+    .plate-text p:last-child { margin: 0; max-width: 31ch; font: 400 clamp(16px, 1.35vw, 19px)/1.5 var(--serif); color: #3d2b21; }
+
+    .colophon { padding: 88px 24px 104px; text-align: center; }
+    .colophon p { margin: 0 auto; max-width: 30rem; font: italic 400 20px/1.5 var(--serif); color: var(--ink-soft); }
+    .colophon h2 { margin: 6px 0 12px; font: 400 clamp(32px, 4vw, 48px)/1.1 var(--display); }
 
     @media (max-width: 700px) {
       .plate-frame { inset: 12px 12px 52px; padding: 10px 12px; font-size: 13px; }
@@ -78,35 +85,58 @@
       .skip { grid-column: 1; justify-self: start; }
       .species { font-size: 18px; }
       .title { top: 64px; }
+      .plate-text { top: 56px; }
     }
-    @media (prefers-reduced-motion: reduce) { .title, .caption { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .title, .caption, .plate-text { transition: none; } }
   </style>
 </head>
 <body class="loading">
-  <header class="hero" id="hero">
-    <canvas id="stage" role="img" aria-label="An engraved, hand-tinted plate of the Avenue of the Baobabs at sunset: tall baobabs line a sandy road beside flooded rice paddies, a zebu cart heads up the road, sifakas and ring-tailed lemurs cross along a dike, and a panther chameleon waits on a branch in the foreground."></canvas>
-    <div class="grain" id="grain"></div>
-    <div class="plate-frame" aria-hidden="true"><span id="plate-a">Plate I</span><span id="plate-b">Reptilia, Chamaeleonidae</span></div>
+  <header class="plate hero" id="p1" data-plate="forest">
+    <canvas role="img" aria-label="Plate I, engraved and hand-tinted: a panther chameleon on a branch at the edge of the north-eastern rainforest, with traveller's trees, tree ferns and screw pines along a river."></canvas>
+    <div class="grain"></div>
+    <div class="plate-frame" aria-hidden="true"><span>Plate I</span><span id="plate-b">Reptilia, Chamaeleonidae</span></div>
     <div class="caption" id="caption">
       <p class="species"><i>Furcifer pardalis</i>, the panther chameleon <span>Its tongue can reach farther than its own body is long.</span></p>
       <p class="pct" id="pct" role="progressbar" aria-label="Loading the island" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">Loading the island 0%</p>
       <button class="skip" id="skip" type="button">Skip the chameleon</button>
     </div>
-    <div class="title" id="title">
+    <div class="title clear" id="title">
       <p class="kicker">A field guide to</p>
       <h1>Madagascar</h1>
       <p class="deck">An island that went its own way. Around nine in ten of its plants and animals live nowhere else on Earth.</p>
-      <a class="begin" href="#next">
+      <a class="begin" href="#p2">
         <svg viewBox="0 0 26 18" aria-hidden="true"><path d="M2 9 C6 2 10 2 13 9 C16 16 20 16 24 9" fill="none" stroke="#f2e8d4" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 2.4"/></svg>
         Start the journey
       </a>
     </div>
   </header>
 
-  <section class="next" id="next">
-    <p>Plate III is still in the field.</p>
-    <h2>Next stop: the eastern rainforest</h2>
-    <p>Indri songs, a fossa on the prowl, and a gecko you’ll have to find for yourself.</p>
+  <section class="plate" id="p2" data-plate="avenue">
+    <canvas role="img" aria-label="Plate II, engraved and hand-tinted: the Avenue of the Baobabs at sunset, tall Grandidier's baobabs lining a sandy road between rice paddies, with a zebu cart and people walking."></canvas>
+    <div class="grain"></div>
+    <div class="plate-frame" aria-hidden="true"><span>Plate II</span><span>Adansonia grandidieri, Menabe</span></div>
+    <div class="plate-text clear">
+      <p class="no">Plate II</p>
+      <h2>The Avenue of the Baobabs</h2>
+      <p>On the dirt road north of Morondava, some twenty Grandidier’s baobabs stand along a few hundred metres. They are what is left of a forest that once covered this coast; more of them stand out in the rice paddies.</p>
+    </div>
+  </section>
+
+  <section class="plate" id="p3" data-plate="spiny">
+    <canvas role="img" aria-label="Plate III, engraved and hand-tinted: the spiny forest of the south. Ring-tailed lemurs cross a sandy clearing, one sits sunning itself, two sifakas leap sideways across the sand and another clings to a spiny Alluaudia stem."></canvas>
+    <div class="grain"></div>
+    <div class="plate-frame" aria-hidden="true"><span>Plate III</span><span>Lemuridae and Indriidae, Androy</span></div>
+    <div class="plate-text clear">
+      <p class="no">Plate III</p>
+      <h2>The spiny forest</h2>
+      <p>In the dry south, ring-tailed lemurs spend more of the day on the ground than any other lemur. Verreaux’s sifakas cross open sand in sideways leaps, then vanish up the thorny stems of <i>Alluaudia</i>.</p>
+    </div>
+  </section>
+
+  <section class="colophon" id="end">
+    <p>More plates are still in the field.</p>
+    <h2>The indri, the fossa, the leaf-tailed gecko</h2>
+    <p>Engraved and tinted in the browser, one line at a time.</p>
   </section>
 
 <script>
@@ -116,8 +146,7 @@
   const embedded = qs.has('embed');
   const forced = qs.get('state');
   const $ = id => document.getElementById(id);
-  const hero = $('hero'), canvas = $('stage'), ctx = canvas.getContext('2d');
-
+  const ctx = document.createElement('canvas').getContext('2d');   // for patterns
   /* ================================================================ utils */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -186,15 +215,6 @@
   const CLING = (() => { const r = TREES.filter(t => t.X > 0 && t.X < 10 && t.z < 45).sort((a, b) => a.z - b.z); return r.length > 1 ? [r[0], r[1]] : null; })();
   const HUTS = [{ X: 14.6, z: 33, w: 3, h: 1.9, stall: true }, { X: 18.6, z: 37, w: 3.6, h: 2.2 }, { X: 23.2, z: 44, w: 3.4, h: 2.1 }, { X: 27.4, z: 40, w: 3.8, h: 2.3 }];
 
-  /* ===================================================== view & camera */
-  let vw = 0, vh = 0, dpr = 1, bs = 1;
-  const cam = { x: 800, y: 450, z: 1 };
-  const HERO = { x: 800, y: 450 }, CLOSE = { x: 0, y: 0, z: 2.5 };
-  const S = () => bs * cam.z;
-  function setWorld(c, k) { const s = S(); c.setTransform(k * s, 0, 0, k * s, k * (vw / 2 - cam.x * s), k * (vh / 2 - cam.y * s)); }
-  const worldToScreen = (x, y) => { const s = S(); return [(x - cam.x) * s + vw / 2, (y - cam.y) * s + vh / 2]; };
-  const screenToWorld = (x, y) => { const s = S(); return [(x - vw / 2) / s + cam.x, (y - vh / 2) / s + cam.y]; };
-
   /* ======================================== the panther chameleon (local) */
   const CH = {
     body: new Path2D('M150 178 C150 150 175 122 215 114 C245 108 270 104 290 96 L304 90 C318 104 330 126 336 148 C330 160 318 168 300 172 C280 182 250 186 215 186 C185 186 162 184 150 178 Z'),
@@ -222,24 +242,254 @@
   const toWorld = (lx, ly) => [CH.CX + lx * CH.CS, CH.CY + ly * CH.CS];
   const toLocal = (wx, wy) => [(wx - CH.CX) / CH.CS, (wy - CH.CY) / CH.CS];
 
-  /* ================================================ the engraved plate
-     Everything static is generated as ink strokes (polylines) and watercolour
-     washes. Strokes are clipped against a depth buffer of the silhouettes so
-     the sky's ruling stops at a trunk, and against a vignette so the image
-     fades into the paper around the edges and behind the title.              */
-  let PLATE = null, bake = null, washCv = null, washCx = null, skyCv = null;
-  const skySheet = c => { if (!skyCv || skyCv.width !== c.canvas.width || skyCv.height !== c.canvas.height) { skyCv = document.createElement('canvas'); skyCv.width = c.canvas.width; skyCv.height = c.canvas.height; } const sc = skyCv.getContext('2d'); sc.setTransform(1, 0, 0, 1, 0, 0); sc.globalCompositeOperation = 'source-over'; sc.globalAlpha = 1; sc.clearRect(0, 0, skyCv.width, skyCv.height); return skyCv; };
 
-  function titleRects() {
-    const hr = hero.getBoundingClientRect(), out = [];
-    for (const el of document.querySelectorAll('.kicker, .title h1, .deck, .begin')) {
+  /* ==================================================== plates and the engraving engine
+     Each plate is its own canvas. Everything static on a plate is generated once as ink
+     strokes (polylines) and watercolour washes. Strokes are clipped against a depth buffer
+     of the silhouettes, so ruling stops at a trunk, and against a vignette, so the picture
+     fades into the paper at its edges and behind the text.                                */
+  const plates = [...document.querySelectorAll('.plate')].map(el => ({ el, kind: el.dataset.plate, canvas: el.querySelector('canvas'), cam: { x: 800, y: 450, z: 1 }, HERO: { x: 800, y: 450 }, vw: 0, vh: 0, dpr: 1, bs: 1, data: null, bake: null, washBake: null, state: 'idle', revealP: 0, revealAt: 0, inView: false }));
+  plates.forEach(p => p.ctx = p.canvas.getContext('2d'));
+  const hero = plates[0];
+  let bs = 1;   // scale of the plate being built
+  const S = p => p.bs * p.cam.z;
+  function setWorld(p, c, k) { const s = S(p); c.setTransform(k * s, 0, 0, k * s, k * (p.vw / 2 - p.cam.x * s), k * (p.vh / 2 - p.cam.y * s)); }
+  const worldToScreen = (p, x, y) => { const s = S(p); return [(x - p.cam.x) * s + p.vw / 2, (y - p.cam.y) * s + p.vh / 2]; };
+  const screenToWorld = (p, x, y) => { const s = S(p); return [(x - p.vw / 2) / s + p.cam.x, (y - p.vh / 2) / s + p.cam.y]; };
+
+  function layoutPlate(p) {
+    const vw = p.el.clientWidth, vh = p.el.clientHeight, spec = SPEC[p.kind];
+    p.vw = vw; p.vh = vh; p.dpr = Math.min(2, devicePixelRatio || 1);
+    p.canvas.width = Math.round(vw * p.dpr); p.canvas.height = Math.round(vh * p.dpr);
+    const aspect = vw / vh;
+    p.bs = aspect < .9 ? vw / (spec.portraitW || 760) : Math.max(vw / 1600, vh / 900);
+    p.HERO.x = aspect < .9 ? spec.portraitX : 800; p.HERO.y = 900 - vh / 2 / p.bs;
+    spec.layout && spec.layout(p);
+    if (p.state === 'live' || p.state === 'idle') Object.assign(p.cam, p.HERO, { z: 1 });
+  }
+  function clearRects(p) {
+    const hr = p.el.getBoundingClientRect(), out = [];
+    for (const el of p.el.querySelectorAll('.clear > *')) {
       const r = document.createRange(); r.selectNodeContents(el);
-      const b = el.classList.contains('begin') ? el.getBoundingClientRect() : r.getBoundingClientRect();
-      out.push({ l: b.left - hr.left, t: b.top - hr.top, r: b.right - hr.left, b: b.bottom - hr.top });
+      const b = el.tagName === 'A' ? el.getBoundingClientRect() : r.getBoundingClientRect();
+      if (b.width) out.push({ l: b.left - hr.left, t: b.top - hr.top, r: b.right - hr.left, b: b.bottom - hr.top });
     }
     return out;
   }
 
+  function buildPlate(p) {
+    const t0 = performance.now(), spec = SPEC[p.kind];
+    bs = p.bs;
+    const R = rng(4242 + p.kind.length * 17), px = 1 / p.bs, vw = p.vw, vh = p.vh, H = p.HERO;
+    const toHero = (x, y) => [(x - H.x) * p.bs + vw / 2, (y - H.y) * p.bs + vh / 2];
+    const x0w = H.x - vw / 2 / p.bs, x1w = H.x + vw / 2 / p.bs, y0w = H.y - vh / 2 / p.bs, y1w = H.y + vh / 2 / p.bs;
+
+    // vignette, sampled on a 4 px grid
+    const rects = clearRects(p), G = 4, gw = Math.ceil(vw / G) + 2, gh = Math.ceil(vh / G) + 2, Vg = new Float32Array(gw * gh);
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      const sx = i * G, sy = j * G, n = fbm(sx * .011 + p.kind.length, sy * .011);
+      let v = smooth(clamp((Math.min(sx - 6, vw - sx - 6, sy * .7 - 20) + (n - .5) * 80) / 70, 0, 1));
+      let d = 1e9; for (const r of rects) d = Math.min(d, Math.hypot(Math.max(r.l - sx, 0, sx - r.r), Math.max(r.t - sy, 0, sy - r.b)));
+      v *= smooth(clamp((d + (n - .5) * 90 - 6) / 150, 0, 1));
+      Vg[j * gw + i] = v;
+    }
+    const V = (x, y) => {
+      const [sx, sy] = toHero(x, y), gx = sx / G, gy = sy / G, i = Math.floor(gx), j = Math.floor(gy);
+      if (i < 0 || j < 0 || i >= gw - 1 || j >= gh - 1) return 0;
+      const fx = gx - i, fy = gy - j, a = Vg[j * gw + i], b = Vg[j * gw + i + 1], c = Vg[(j + 1) * gw + i], d = Vg[(j + 1) * gw + i + 1];
+      return lerp(lerp(a, b, fx), lerp(c, d, fx), fy);
+    };
+    const mask = document.createElement('canvas'); mask.width = gw; mask.height = gh;
+    { const mc = mask.getContext('2d'), id = mc.createImageData(gw, gh); for (let i = 0; i < gw * gh; i++) id.data[i * 4 + 3] = Vg[i] * 255; mc.putImageData(id, 0, 0); }
+
+    // depth buffer of the silhouettes, at the plate's framing
+    const occ = []; let zdata = null, zW = 0, zH = 0, skyMask = null;
+    const enc = z => clamp(Math.round(254 * Math.log(z / 2) / Math.log(2000)), 0, 254);
+    const dec = v => v >= 255 ? 1e9 : 2 * Math.exp(v / 254 * Math.log(2000));
+    const occlude = (z, fn) => occ.push({ z, fn });
+    const commit = () => {
+      const zc = document.createElement('canvas'); zc.width = Math.ceil(vw); zc.height = Math.ceil(vh);
+      const zx = zc.getContext('2d', { willReadFrequently: true });
+      zx.fillStyle = 'rgb(255,0,0)'; zx.fillRect(0, 0, zc.width, zc.height);
+      zx.setTransform(p.bs, 0, 0, p.bs, vw / 2 - H.x * p.bs, vh / 2 - H.y * p.bs);
+      zx.lineCap = 'round'; zx.lineJoin = 'round';
+      for (const o of occ.sort((a, b) => b.z - a.z)) { const v = enc(o.z); zx.fillStyle = zx.strokeStyle = `rgb(${v},0,0)`; o.fn(zx); }
+      zW = zc.width; zH = zc.height; zdata = zx.getImageData(0, 0, zW, zH).data;
+      skyMask = document.createElement('canvas'); skyMask.width = zW; skyMask.height = zH;
+      const sc = skyMask.getContext('2d'), id = sc.createImageData(zW, zH); for (let i = 0; i < zW * zH; i++) id.data[i * 4 + 3] = zdata[i * 4] === 255 ? 255 : 0; sc.putImageData(id, 0, 0);
+    };
+    const zAt = (x, y) => { if (!zdata) return 1e9; const [sx, sy] = toHero(x, y), i = Math.round(sx), j = Math.round(sy); if (i < 0 || j < 0 || i >= zW || j >= zH) return 1e9; return dec(zdata[(j * zW + i) * 4]); };
+
+    // reveal order: distance from the plate's origin, with a ragged front
+    const [ox, oy] = toHero(...spec.origin(p));
+    const maxD = Math.max(Math.hypot(ox, oy), Math.hypot(vw - ox, oy), Math.hypot(ox, vh - oy), Math.hypot(vw - ox, vh - oy));
+    const key = (x, y) => { const [sx, sy] = toHero(x, y); return clamp(Math.hypot(sx - ox, sy - oy) / maxD + (vnoise(sx * .014, sy * .014) - .5) * .16, 0, 1); };
+
+    const buckets = new Map(), washes = [];
+    const emit = (q, w, a) => {
+      if (q.length < 4) return;
+      const k0 = key(q[0], q[1]), k1 = key(q[q.length - 2], q[q.length - 1]);
+      if (k1 < k0) { const r = []; for (let i = q.length - 2; i >= 0; i -= 2) r.push(q[i], q[i + 1]); q = r; }
+      const wq = Math.max(.25, Math.round(w / px * 4) / 4), aq = Math.round(a * 20) / 20, id = wq + '|' + aq;
+      if (!buckets.has(id)) buckets.set(id, { w: wq * px, a: aq, lines: [] });
+      buckets.get(id).lines.push({ p: q, r: Math.min(k0, k1) });
+    };
+    const chunk = (q, w, a) => {
+      let start = 0, len = 0;
+      for (let i = 2; i < q.length; i += 2) {
+        len += Math.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1]);
+        if (len > 150 * px && i < q.length - 2) { emit(q.slice(start, i + 2), w, a); start = i; len = 0; }
+      }
+      emit(q.slice(start), w, a);
+    };
+    const E = { R, px, x0w, x1w, y0w, y1w, V, groundZ: () => 4000 };
+    // a polyline in world units; z is a depth in metres, 'g' for the ground at that point, or 1e8 for the sky
+    const stroke = (pts, w, a, z = 1e8, opt = {}) => {
+      if (a <= .02) return;
+      const d = densify(pts, opt.step || 4 * px), th = opt.noV ? -1 : .38 + R() * .3;
+      let run = [];
+      for (let i = 0; i < d.length; i += 2) {
+        const x = d[i], y = d[i + 1], zz = z === 'g' ? E.groundZ(y) : z;
+        const ok = (opt.noV || V(x, y) > th) && zAt(x, y) > zz * .965 - .4 && (!opt.keep || opt.keep(x, y));
+        if (ok) run.push(x, y); else { if (run.length >= 4) chunk(run, w, a); run = []; }
+      }
+      if (run.length >= 4) chunk(run, w, a);
+    };
+    const wash = fn => washes.push(fn);
+    const polyPath = pts => { const q = new Path2D(); q.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) q.lineTo(pts[i], pts[i + 1]); q.closePath(); return q; };
+    const tint = (c, path, col, a, edge = true) => {
+      c.globalAlpha = a; c.fillStyle = col; c.fill(path);
+      if (edge) { c.globalAlpha = a * .5; c.strokeStyle = col; c.lineWidth = 1.4 * px; c.stroke(path); }
+      c.globalAlpha = 1;
+    };
+    // a wash laid along a stroke (leaves, fronds)
+    const lineWash = (path, col, a, w) => wash(c => { c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.stroke(path); c.globalAlpha = 1; });
+    // the sky is painted on its own sheet and kept only where nothing stands in front
+    const skyWash = paint => wash(c => {
+      if (!p.skyCv || p.skyCv.width !== c.canvas.width || p.skyCv.height !== c.canvas.height) { p.skyCv = document.createElement('canvas'); p.skyCv.width = c.canvas.width; p.skyCv.height = c.canvas.height; }
+      const sc = p.skyCv.getContext('2d'); sc.setTransform(1, 0, 0, 1, 0, 0); sc.globalCompositeOperation = 'source-over'; sc.globalAlpha = 1; sc.clearRect(0, 0, p.skyCv.width, p.skyCv.height);
+      sc.setTransform(c.getTransform()); paint(sc);
+      sc.globalCompositeOperation = 'destination-in'; sc.globalAlpha = 1; sc.drawImage(skyMask, x0w, y0w, x1w - x0w, y1w - y0w); sc.globalCompositeOperation = 'source-over';
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(p.skyCv, 0, 0); c.restore();
+    });
+    // leaf masses: scalloped undersides and small leaf touches, thicker in the shade
+    const foliage = (cl, z, a, wcol, touch = 1) => {
+      const fp = new Path2D(); for (const [cx, cy, rx, ry] of cl) { fp.moveTo(cx + rx, cy); fp.ellipse(cx, cy, rx, ry, 0, 0, 7); }
+      wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, fp, wcol, .6, false); c.globalCompositeOperation = 'multiply'; });
+      cl.forEach(([cx, cy, rx, ry], k) => {
+        const front = (x, y) => { for (let j = k + 1; j < cl.length; j++) { const q = cl[j]; if (((x - q[0]) / q[2]) ** 2 + ((y - q[1]) / q[3]) ** 2 < 1) return false; } return true; };
+        const arc = []; for (let q = 0; q <= 22; q++) { const ang = lerp(-.3, Math.PI + .3, q / 22), wob = 1 + .16 * Math.sin(q * 3.1 + cx) + .08 * Math.sin(q * 7.3 + cy); arc.push(cx + Math.cos(ang) * rx * wob, cy + Math.sin(ang) * ry * wob); }
+        stroke(arc, .6 * px, a * .85, z, { keep: front, step: 2 * px });
+        const n = Math.min(140, Math.round(rx * ry * p.bs * p.bs / 11 * touch));
+        for (let m = 0; m < n; m++) {
+          const ang = R() * Math.PI * 2, rr = Math.sqrt(R()), x = cx + Math.cos(ang) * rx * rr * .9, y = cy + Math.sin(ang) * ry * rr * .9;
+          if ((y - cy) / ry < -.3 && R() < .75) continue;
+          const l = Math.max(1.8 * px, rx * .17);
+          stroke([x - l * .5, y - l * .2, x, y + l * .15, x + l * .5, y - l * .25], .5 * px, a * .72, z, { keep: front, step: 1.5 * px });
+        }
+        for (let yy = cy + ry * .1; yy < cy + ry * .95; yy += Math.max(2.2 * px, ry * .14)) {
+          const hw = rx * Math.sqrt(Math.max(0, 1 - ((yy - cy) / ry) ** 2)) * .85;
+          stroke([cx - hw, yy, cx + hw, yy], .45 * px, a * .5, z, { keep: (x, y) => front(x, y) && vnoise(x * .15, y * .4) > .35, step: 2 * px });
+        }
+      });
+    };
+    // a cylinder (trunk, stem) engraved with contour arcs and shade lines on the side away from the light
+    const cylinder = (Lp, Rp, z, a, opt = {}) => {
+      // Lp, Rp: arrays of [x,y] from base to top; opt.lightRight: light from the right
+      const lr = opt.lightRight !== false, W = Math.abs(Rp[0][0] - Lp[0][0]), Wpx = W * p.bs;
+      const lit = lr ? Rp : Lp, shade = lr ? Lp : Rp, at = (i, f) => lerp(shade[i][0], lit[i][0], f);
+      stroke(lit.flatMap(q => q), .55 * px, a * .85, z); stroke(shade.flatMap(q => q), Math.max(.9, Math.min(1.4, Wpx / 30)) * px, a, z);
+      if (Wpx < 3) return;
+      const m = Math.max(1, Math.round(Wpx / (opt.dense ? 2.6 : 3.4)));
+      for (let k = 0; k <= m; k++) {
+        const fr = .68 - .66 * Math.pow(k / m, .8), line = [];
+        for (let i = 0; i < Lp.length; i++) line.push(at(i, fr), Lp[i][1]);
+        stroke(line, .5 * px, a * (.3 + .5 * k / m), z, { keep: (x, y) => vnoise(x * .3 + k, y * .02) > .22 + .25 * (1 - k / m) && (!opt.keep || opt.keep(x, y)) });
+      }
+      if (Wpx > 9 && opt.rings !== false) {
+        const sp = clamp(W * .3, 4 * px, 12 * px);
+        for (let t = 1; t < Lp.length - 1; t += Math.max(1, Math.round(sp / Math.max(1e-3, Math.abs(Lp[0][1] - Lp[1][1]))))) {
+          const xl = Lp[t][0], xr = Rp[t][0], y = Lp[t][1], xa = lr ? xl : xr, xb = lerp(xl, xr, lr ? .55 : .45), cx = (xl + xr) / 2, hw = Math.abs(xr - xl) / 2, bow = opt.bow ? opt.bow(y) : 0, arc = [];
+          for (let q = 0; q <= 6; q++) { const x = lerp(xa, xb, q / 6), uu = (x - cx) / (hw || 1); arc.push(x, y - bow * Math.sqrt(Math.max(0, 1 - uu * uu))); }
+          stroke(arc, .45 * px, a * .5, z, { keep: (x, yy) => vnoise(x * .09, yy * .3) > .3 });
+        }
+      }
+    };
+    Object.assign(E, { stroke, wash, tint, polyPath, lineWash, skyWash, foliage, cylinder, occlude, commit });
+    spec.build(E, p);
+    p.data = { buckets: [...buckets.values()], washes, mask, maskRect: [x0w, y0w, x1w - x0w, y1w - y0w], ox: spec.origin(p), maxDw: maxD / p.bs, ms: Math.round(performance.now() - t0) };
+    p.data.count = p.data.buckets.reduce((s, b) => s + b.lines.length, 0);
+    p.washBake = null; p.bake = null;
+  }
+
+  function bakeWashes(p) {
+    const saved = { ...p.cam }; Object.assign(p.cam, p.HERO, { z: 1 });
+    const cv = document.createElement('canvas'); cv.width = p.canvas.width; cv.height = p.canvas.height;
+    const w = cv.getContext('2d'); setWorld(p, w, p.dpr); w.globalCompositeOperation = 'multiply';
+    for (const fn of p.data.washes) fn(w);
+    w.globalCompositeOperation = 'destination-in';
+    const [mx, my, mw, mh] = p.data.maskRect; w.imageSmoothingEnabled = true; w.drawImage(p.data.mask, mx, my, mw, mh);
+    p.washBake = cv; Object.assign(p.cam, saved);
+  }
+  function drawWashes(p, c, reveal) {
+    if (!p.washBake) bakeWashes(p);
+    if (!p.washCv || p.washCv.width !== p.canvas.width || p.washCv.height !== p.canvas.height) { p.washCv = document.createElement('canvas'); p.washCv.width = p.canvas.width; p.washCv.height = p.canvas.height; }
+    const w = p.washCv.getContext('2d'); w.setTransform(1, 0, 0, 1, 0, 0); w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, p.washCv.width, p.washCv.height);
+    setWorld(p, w, p.dpr); const [mx, my, mw, mh] = p.data.maskRect; w.imageSmoothingEnabled = true; w.drawImage(p.washBake, mx, my, mw, mh);
+    if (reveal < 1.6) {
+      w.globalCompositeOperation = 'destination-in';
+      const [cx, cy] = p.data.ox, R0 = p.data.maxDw * clamp(reveal * 1.45 - .4, 0, 1.2), fe = p.data.maxDw * .3;
+      const g = w.createRadialGradient(cx, cy, Math.max(0, R0 - fe), cx, cy, Math.max(1, R0));
+      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      w.fillStyle = g; w.fillRect(cx - 4000, cy - 4000, 8000, 8000);
+    }
+    w.globalCompositeOperation = 'source-over';
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(p.washCv, 0, 0);
+  }
+  function drawInk(p, c, reveal) {
+    setWorld(p, c, p.dpr); c.lineCap = 'round'; c.lineJoin = 'round';
+    const thin = 1 / Math.sqrt(p.cam.z);
+    for (const b of p.data.buckets) {
+      const path = new Path2D(); let any = false;
+      for (const l of b.lines) {
+        const kk = reveal >= 2 ? 1 : clamp((reveal * 1.3 - l.r) / .16, 0, 1); if (kk <= 0) continue;
+        const n = l.p.length / 2, m = kk >= 1 ? n : Math.max(2, Math.floor(n * kk));
+        path.moveTo(l.p[0], l.p[1]); for (let i = 1; i < m; i++) path.lineTo(l.p[2 * i], l.p[2 * i + 1]); any = true;
+      }
+      if (!any) continue;
+      c.lineWidth = b.w * thin; c.strokeStyle = rgb(INK, b.a); c.stroke(path);
+    }
+  }
+  function bakePlate(p) {
+    const saved = { ...p.cam }; Object.assign(p.cam, p.HERO, { z: 1 });
+    p.bake = document.createElement('canvas'); p.bake.width = p.canvas.width; p.bake.height = p.canvas.height;
+    const b = p.bake.getContext('2d'); drawWashes(p, b, 2); drawInk(p, b, 2);
+    Object.assign(p.cam, saved);
+  }
+  function startReveal(p, dur) {
+    if (!p.data) buildPlate(p);
+    p.state = 'reveal'; p.revealAt = time; p.revealDur = dur; p.revealFrom = { ...p.cam }; p.revealP = 0;
+    p.el.classList.add('shown');
+  }
+  function revealStep(p) {
+    const k = clamp((time - p.revealAt) / p.revealDur, 0, 1), e = ease(k), f = p.revealFrom;
+    p.cam.x = lerp(f.x, p.HERO.x, e); p.cam.y = lerp(f.y, p.HERO.y, e); p.cam.z = Math.exp(lerp(Math.log(f.z), 0, e));
+    p.revealP = clamp((time - p.revealAt - .25) / (p.revealDur + .9), 0, 1);
+    if (k >= 1 && p.revealP >= 1) { p.state = 'live'; Object.assign(p.cam, p.HERO, { z: 1 }); bakePlate(p); p.liveAt = time; }
+  }
+
+  // shared engraving bits for animated figures
+  const INKCOL = new Proxy({}, { get: (_, k) => k === 'rimPass' ? true : INKS });
+  function inked(c, draw, col, kp) {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.save(); c.translate(dx * kp, dy * kp); draw(INKCOL); c.restore(); }
+    draw(col);
+  }
+  function ik(ax, ay, bx, by, l1, l2, bend) {
+    const dx = bx - ax, dy = by - ay, d = clamp(Math.hypot(dx, dy), Math.abs(l1 - l2) + .01, l1 + l2 - .01);
+    const a = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)), base = Math.atan2(dy, dx) + bend * a;
+    const kx = ax + Math.cos(base) * l1, ky = ay + Math.sin(base) * l1, fa = Math.atan2(by - ky, bx - kx);
+    return [kx, ky, kx + Math.cos(fa) * l2, ky + Math.sin(fa) * l2];
+  }
   function treeGeom(t) {
     const R = rng(t.seed), s = F / t.z, [x0, y0] = P(t.X, t.z), W = t.D * s, Ht = t.H * s;
     const trunkH = Ht * (.82 + R() * .05), lean = (R() - .5) * .04 * trunkH;
@@ -271,38 +521,13 @@
     return { ...t, s, x0, y0, W, Wpx, trunkH, topY, lean, L, Rt, dome, poly, segs, clumps, R };
   }
 
-  function buildPlate() {
-    const t0 = performance.now();
-    const R = rng(4242), px = 1 / bs;
-    const toHero = (x, y) => [(x - HERO.x) * bs + vw / 2, (y - HERO.y) * bs + vh / 2];
-    const x0w = HERO.x - vw / 2 / bs, x1w = HERO.x + vw / 2 / bs, y0w = HERO.y - vh / 2 / bs, y1w = HERO.y + vh / 2 / bs;
 
-    // ---- vignette, sampled on a 4 px grid
-    const rects = titleRects(), G = 4, gw = Math.ceil(vw / G) + 2, gh = Math.ceil(vh / G) + 2, Vg = new Float32Array(gw * gh);
-    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
-      const sx = i * G, sy = j * G, n = fbm(sx * .011, sy * .011);
-      let v = smooth(clamp((Math.min(sx - 6, vw - sx - 6, sy * .7 - 20) + (n - .5) * 80) / 70, 0, 1));
-      let d = 1e9; for (const r of rects) d = Math.min(d, Math.hypot(Math.max(r.l - sx, 0, sx - r.r), Math.max(r.t - sy, 0, sy - r.b)));
-      v *= smooth(clamp((d + (n - .5) * 90 - 6) / 150, 0, 1));
-      Vg[j * gw + i] = v;
-    }
-    const V = (x, y) => {
-      const [sx, sy] = toHero(x, y), gx = sx / G, gy = sy / G, i = Math.floor(gx), j = Math.floor(gy);
-      if (i < 0 || j < 0 || i >= gw - 1 || j >= gh - 1) return 0;
-      const fx = gx - i, fy = gy - j, a = Vg[j * gw + i], b = Vg[j * gw + i + 1], c = Vg[(j + 1) * gw + i], d = Vg[(j + 1) * gw + i + 1];
-      return lerp(lerp(a, b, fx), lerp(c, d, fx), fy);
-    };
-    const mask = document.createElement('canvas'); mask.width = gw; mask.height = gh;
-    { const mc = mask.getContext('2d'), id = mc.createImageData(gw, gh); for (let i = 0; i < gw * gh; i++) id.data[i * 4 + 3] = Vg[i] * 255; mc.putImageData(id, 0, 0); }
-
-    // ---- depth buffer of every silhouette, at the hero framing
+  /* ====================================================== Plate II: the avenue */
+  function buildAvenue(E, pl) {
+    const { R, px, x0w, x1w, y0w, y1w, stroke, wash, tint, polyPath, foliage, skyWash, occlude, commit } = E;
+    E.groundZ = groundZ;
+    const gline = (X0, z0, X1, z1) => [...P(X0, z0), ...P(X1, z1)];
     const trees = TREES.map(treeGeom);
-    const zc = document.createElement('canvas'); zc.width = Math.ceil(vw); zc.height = Math.ceil(vh);
-    const zx = zc.getContext('2d', { willReadFrequently: true });
-    const enc = z => clamp(Math.round(254 * Math.log(z / 2) / Math.log(2000)), 0, 254);
-    const dec = v => v >= 255 ? 1e9 : 2 * Math.exp(v / 254 * Math.log(2000));
-    zx.fillStyle = 'rgb(255,0,0)'; zx.fillRect(0, 0, zc.width, zc.height);
-    zx.setTransform(bs, 0, 0, bs, vw / 2 - HERO.x * bs, vh / 2 - HERO.y * bs);
     const hutGeom = HUTS.map(h => {
       const s = F / h.z, [cx, gy] = P(h.X, h.z), hw = h.w / 2 * s, wallTop = gy - h.h * s, roofTop = wallTop - h.w * .48 * s, over = .35 * s;
       return { ...h, s, cx, gy, hw, wallTop, roofTop, over };
@@ -313,68 +538,14 @@
       cl.sort((a, c2) => a[1] - c2[1]);
       return { ...b, x, y, r, s, tall, clumps: cl };
     });
-    const zItems = [...trees.map(t => ({ z: t.z, t })), ...hutGeom.map(h => ({ z: h.z, h })), ...bushes.map(b => ({ z: b.z, b }))].sort((a, b) => b.z - a.z);
-    for (const it of zItems) {
-      const v = enc(it.z); zx.fillStyle = zx.strokeStyle = `rgb(${v},0,0)`; zx.lineCap = 'round';
-      if (it.t) {
-        const t = it.t; zx.beginPath(); zx.moveTo(t.poly[0], t.poly[1]); for (let i = 2; i < t.poly.length; i += 2) zx.lineTo(t.poly[i], t.poly[i + 1]); zx.fill();
-        for (const [ax, ay, bx, by, w] of t.segs) { zx.lineWidth = Math.max(w, .8 * px); zx.beginPath(); zx.moveTo(ax, ay); zx.lineTo(bx, by); zx.stroke(); }
-        for (const [cx, cy, rx, ry] of t.clumps) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); }
-      } else if (it.b) {
-        for (const [cx, cy, rx, ry] of it.b.clumps) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); }
-      } else {
-        const h = it.h; zx.fillRect(h.cx - h.hw, h.wallTop, h.hw * 2, h.gy - h.wallTop);
-        zx.beginPath(); zx.moveTo(h.cx - h.hw - h.over, h.wallTop); zx.lineTo(h.cx, h.roofTop); zx.lineTo(h.cx + h.hw + h.over, h.wallTop); zx.fill();
-      }
-    }
-    const zdata = zx.getImageData(0, 0, zc.width, zc.height).data, zW = zc.width, zH = zc.height;
-    const skyMask = document.createElement('canvas'); skyMask.width = zW; skyMask.height = zH;
-    { const sc = skyMask.getContext('2d'), id = sc.createImageData(zW, zH); for (let i = 0; i < zW * zH; i++) id.data[i * 4 + 3] = zdata[i * 4] === 255 ? 255 : 0; sc.putImageData(id, 0, 0); }
-    const zAt = (x, y) => { const [sx, sy] = toHero(x, y), i = Math.round(sx), j = Math.round(sy); if (i < 0 || j < 0 || i >= zW || j >= zH) return 1e9; return dec(zdata[(j * zW + i) * 4]); };
-
-    // ---- reveal order: distance from the chameleon's mouth, with a ragged front
-    const [ox, oy] = toHero(...toWorld(...CH.MOUTH));
-    const maxD = Math.max(Math.hypot(ox, oy), Math.hypot(vw - ox, oy), Math.hypot(ox, vh - oy), Math.hypot(vw - ox, vh - oy));
-    const key = (x, y) => { const [sx, sy] = toHero(x, y); return clamp(Math.hypot(sx - ox, sy - oy) / maxD + (vnoise(sx * .014, sy * .014) - .5) * .16, 0, 1); };
-
-    const buckets = new Map(), washes = [];
-    const emit = (p, w, a) => {
-      if (p.length < 4) return;
-      const k0 = key(p[0], p[1]), k1 = key(p[p.length - 2], p[p.length - 1]);
-      if (k1 < k0) { const q = []; for (let i = p.length - 2; i >= 0; i -= 2) q.push(p[i], p[i + 1]); p = q; }
-      const wq = Math.max(.25, Math.round(w / px * 4) / 4), aq = Math.round(a * 20) / 20, id = wq + '|' + aq;
-      if (!buckets.has(id)) buckets.set(id, { w: wq * px, a: aq, lines: [] });
-      buckets.get(id).lines.push({ p, r: Math.min(k0, k1) });
-    };
-    const chunk = (p, w, a) => {
-      let start = 0, len = 0;
-      for (let i = 2; i < p.length; i += 2) {
-        len += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
-        if (len > 150 * px && i < p.length - 2) { emit(p.slice(start, i + 2), w, a); start = i; len = 0; }
-      }
-      emit(p.slice(start), w, a);
-    };
-    // stroke: a polyline in world units; z is a depth in metres, 'g' for the ground, or Infinity for the sky
-    const stroke = (pts, w, a, z = 1e8, opt = {}) => {
-      if (a <= .02) return;
-      const d = densify(pts, opt.step || 4 * px), th = opt.noV ? -1 : .38 + R() * .3;
-      let run = [];
-      for (let i = 0; i < d.length; i += 2) {
-        const x = d[i], y = d[i + 1], zz = z === 'g' ? groundZ(y) : z;
-        const ok = (opt.noV || V(x, y) > th) && zAt(x, y) > zz * .965 - .4 && (!opt.keep || opt.keep(x, y));
-        if (ok) run.push(x, y); else { if (run.length >= 4) chunk(run, w, a); run = []; }
-      }
-      if (run.length >= 4) chunk(run, w, a);
-    };
-    const gline = (X0, z0, X1, z1) => [...P(X0, z0), ...P(X1, z1)];
-    const wash = fn => washes.push(fn);
-    const polyPath = pts => { const p = new Path2D(); p.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) p.lineTo(pts[i], pts[i + 1]); p.closePath(); return p; };
-    const tint = (c, path, col, a, edge = true) => {
-      c.globalAlpha = a; c.fillStyle = col; c.fill(path);
-      if (edge) { c.globalAlpha = a * .5; c.strokeStyle = col; c.lineWidth = 1.4 * px; c.stroke(path); }
-      c.globalAlpha = 1;
-    };
-
+    for (const t of trees) occlude(t.z, zx => {
+      zx.beginPath(); zx.moveTo(t.poly[0], t.poly[1]); for (let i = 2; i < t.poly.length; i += 2) zx.lineTo(t.poly[i], t.poly[i + 1]); zx.fill();
+      for (const [ax, ay, bx, by, w] of t.segs) { zx.lineWidth = Math.max(w, .8 * px); zx.beginPath(); zx.moveTo(ax, ay); zx.lineTo(bx, by); zx.stroke(); }
+      for (const [cx, cy, rx, ry] of t.clumps) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); }
+    });
+    for (const h of hutGeom) occlude(h.z, zx => { zx.fillRect(h.cx - h.hw, h.wallTop, h.hw * 2, h.gy - h.wallTop); zx.beginPath(); zx.moveTo(h.cx - h.hw - h.over, h.wallTop); zx.lineTo(h.cx, h.roofTop); zx.lineTo(h.cx + h.hw + h.over, h.wallTop); zx.fill(); });
+    for (const b of bushes) occlude(b.z, zx => { for (const [cx, cy, rx, ry] of b.clumps) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); } });
+    commit();
     /* ---------------- sky */
     const CLOUDS = [{ x: 300, y: 300, w: 520, h: 40 }, { x: 1090, y: 240, w: 660, h: 52 }, { x: 760, y: 470, w: 780, h: 26 }, { x: 1400, y: 410, w: 440, h: 32 }, { x: 180, y: 540, w: 400, h: 20 }, { x: 1180, y: 556, w: 600, h: 18 }];
     const cloudTop = (c, u) => c.y - c.h / 2 * Math.sqrt(1 - u * u) * (.75 + .25 * Math.abs(Math.sin(u * 9 + c.x)));
@@ -386,14 +557,7 @@
       }
       return 0;
     };
-    wash(c => {
-      // paint the sky on its own sheet, keep it only where nothing stands in front, then lay it down
-      const sk = skySheet(c), sc = sk.getContext('2d'); sc.setTransform(c.getTransform());
-      skyPaint(sc);
-      sc.globalCompositeOperation = 'destination-in'; sc.drawImage(skyMask, x0w, y0w, x1w - x0w, y1w - y0w); sc.globalCompositeOperation = 'source-over';
-      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(sk, 0, 0); c.restore();
-    });
-    const skyPaint = c => {
+    skyWash(c => {
       const g = c.createLinearGradient(0, Math.min(y0w, 0), 0, HZ);
       g.addColorStop(0, '#9c8fb0'); g.addColorStop(.45, '#cd9cab'); g.addColorStop(.74, '#eba987'); g.addColorStop(.92, '#f4c78e'); g.addColorStop(1, '#f8dca4');
       c.globalAlpha = .62; c.fillStyle = g; c.fillRect(x0w - 60, y0w - 60, x1w - x0w + 120, HZ - y0w + 62);
@@ -401,7 +565,7 @@
       c.globalAlpha = .7; c.fillStyle = sg; c.fillRect(SUN.x - 340, SUN.y - 340, 680, 340 + HZ - SUN.y);
       for (const cl of CLOUDS) { c.save(); c.translate(cl.x, cl.y); c.scale(1, cl.h * 1.4 / cl.w); const cg = c.createRadialGradient(0, 0, 0, 0, 0, cl.w / 2), col = cl.y > 450 ? '240,180,129' : '222,154,146'; cg.addColorStop(0, `rgba(${col},.55)`); cg.addColorStop(1, `rgba(${col},0)`); c.globalAlpha = 1; c.fillStyle = cg; c.beginPath(); c.arc(0, 0, cl.w / 2, 0, 7); c.fill(); c.restore(); }
       c.globalAlpha = 1;
-    };
+    });
     {
       const yTop = y0w - 4;
       for (let y = yTop; y < HZ - 2;) {
@@ -540,28 +704,6 @@
       for (let k = 1; k < 18; k++) { const u = k / 18, xb = lerp(l - over, r + over, u); stroke([lerp(cx, xb, .1), lerp(roofTop, wallTop, .1), xb, wallTop], .45 * px, .5, z); }
     }
 
-    // leaf masses: scalloped undersides and small leaf touches, thicker in the shade
-    const foliage = (cl, z, a, wcol) => {
-      const fp = new Path2D(); for (const [cx, cy, rx, ry] of cl) { fp.moveTo(cx + rx, cy); fp.ellipse(cx, cy, rx, ry, 0, 0, 7); }
-      wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, fp, wcol, .6, false); c.globalCompositeOperation = 'multiply'; });
-      cl.forEach(([cx, cy, rx, ry], k) => {
-        const front = (x, y) => { for (let j = k + 1; j < cl.length; j++) { const q = cl[j]; if (((x - q[0]) / q[2]) ** 2 + ((y - q[1]) / q[3]) ** 2 < 1) return false; } return true; };
-        const arc = []; for (let q = 0; q <= 22; q++) { const ang = lerp(-.3, Math.PI + .3, q / 22), wob = 1 + .16 * Math.sin(q * 3.1 + cx) + .08 * Math.sin(q * 7.3 + cy); arc.push(cx + Math.cos(ang) * rx * wob, cy + Math.sin(ang) * ry * wob); }
-        stroke(arc, .6 * px, a * .85, z, { keep: front, step: 2 * px });
-        const n = Math.min(140, Math.round(rx * ry * bs * bs / 11));
-        for (let m = 0; m < n; m++) {
-          const ang = R() * Math.PI * 2, rr = Math.sqrt(R()), x = cx + Math.cos(ang) * rx * rr * .9, y = cy + Math.sin(ang) * ry * rr * .9;
-          if ((y - cy) / ry < -.3 && R() < .75) continue;
-          const l = Math.max(1.8 * px, rx * .17);
-          stroke([x - l * .5, y - l * .2, x, y + l * .15, x + l * .5, y - l * .25], .5 * px, a * .72, z, { keep: front, step: 1.5 * px });
-        }
-        // shade on the underside: short ruled lines
-        for (let yy = cy + ry * .1; yy < cy + ry * .95; yy += Math.max(2.2 * px, ry * .14)) {
-          const hw = rx * Math.sqrt(Math.max(0, 1 - ((yy - cy) / ry) ** 2)) * .85;
-          stroke([cx - hw, yy, cx + hw, yy], .45 * px, a * .5, z, { keep: (x, y) => front(x, y) && vnoise(x * .15, y * .4) > .35, step: 2 * px });
-        }
-      });
-    };
     for (const b of bushes) {
       const aD = lerp(.9, .45, clamp((b.z - 6) / 200, 0, 1));
       if (b.tall) stroke([b.x, b.y, b.x + b.r * .1, b.y - b.r * 1.2], Math.max(.6 * px, b.r * .12), aD, b.z);
@@ -608,146 +750,41 @@
       for (let k = 0; k < Math.min(14, t.Wpx * .3); k++) { const x = t.x0 + (t.R() - .5) * t.W * 1.6, h = Math.max(1.5 * px, t.s * .3); stroke([x - h * .3, t.y0 + 1 * px, x, t.y0 - h, x + h * .4, t.y0], .5 * px, aD * .6, 'g'); }
     }
 
-    // reeds in the foreground water, framing the left corner
-    for (let k = 0; k < 46; k++) {
-      const bx = x0w + 10 + Math.pow(R(), 1.6) * 360, by = y1w - 30 + R() * 30, h = 40 + R() * 90, lean = (R() - .4) * 50;
-      stroke([bx, by, bx + lean * .4, by - h * .6, bx + lean, by - h], .7 * px, .7, 3, { noV: true });
-    }
-
-    PLATE = { buckets: [...buckets.values()], washes, mask, maskRect: [x0w, y0w, x1w - x0w, y1w - y0w], ox: toWorld(...CH.MOUTH), maxDw: maxD / bs, ms: Math.round(performance.now() - t0) };
-    PLATE.count = PLATE.buckets.reduce((s, b) => s + b.lines.length, 0);
   }
 
-  // the washes are painted once at the hero framing; during the reveal that sheet is just moved and scaled
-  function bakeWashes() {
-    const saved = { ...cam }; Object.assign(cam, HERO, { z: 1 });
-    const cv = document.createElement('canvas'); cv.width = canvas.width; cv.height = canvas.height;
-    const w = cv.getContext('2d'); setWorld(w, dpr); w.globalCompositeOperation = 'multiply';
-    for (const fn of PLATE.washes) fn(w);
-    w.globalCompositeOperation = 'destination-in';
-    const [mx, my, mw, mh] = PLATE.maskRect; w.imageSmoothingEnabled = true; w.drawImage(PLATE.mask, mx, my, mw, mh);
-    PLATE.washBake = cv; Object.assign(cam, saved);
+  const cartCol = { zebu: '#d8c7b2', horn: '#efe6d2', cart: '#b88d64', wheel: '#9a6f4e', man: '#7d5a45', hat: '#d9be86' };
+  const walkCol = { skin: '#8a5b45', cloth: '#efe2c4', basket: '#cfa766' };
+  const egretCol = { white: '#f8f2e4', leg: '#7a6a3a', bill: '#d9a53a' };
+  function animateAvenue(p, c) {
+    if (p.state !== 'live' && !(p.state === 'reveal' && p.revealP > .6)) return;
+    const a0 = p.state === 'live' ? 1 : clamp((p.revealP - .6) * 3, 0, 1), kpx = 1 / S(p), items = [];
+    p.anim = {};
+    {
+      const u = ((time + 30) % 120) / 120, z = lerp(20, 190, u), [x, y] = P(ROADX + 1.2, z), s = F / z / 100, a = clamp((1 - u) * 6, 0, 1) * clamp(u * 12, 0, 1);
+      p.anim.cart = { x, y: y - 230 * s, a };
+      items.push({ z, draw: () => { c.save(); c.translate(x, y); c.globalAlpha = a * a0; c.scale(s, s); inked(c, col => drawCart(c, time, col), cartCol, kpx / s); c.restore(); } });
+    }
+    for (const wk of [{ off: 0, X: -3.2 }, { off: 30, X: -2.7 }, { off: 55, X: 2.9 }]) {
+      const u = ((time + wk.off) % 90) / 90, z = lerp(150, 22, u), [x, y] = P(wk.X, z), s = F / z * 1.6 / 100, a = clamp(u * 10, 0, 1) * clamp((1 - u) * 10, 0, 1);
+      items.push({ z, draw: () => { c.save(); c.translate(x, y); c.globalAlpha = a * a0; c.scale(s, s); inked(c, col => drawWalker(c, time * 5 + wk.off, col), walkCol, kpx / s); c.restore(); } });
+    }
+    for (const [X, z, sd] of [[-14.5, 19, 1], [-20.5, 27, 2]]) {
+      const [x, y] = P(X, z), s = F / z * .9 / 40;
+      items.push({ z, draw: () => { c.save(); c.translate(x, y); c.globalAlpha = a0; c.scale(s * (sd === 2 ? -1 : 1), s); inked(c, col => drawEgret(c, time + sd * 2, col, false), egretCol, kpx / s); c.restore(); } });
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = 1700 - ((time * 18 + i * 37) % 2300) + Math.abs(i - 2) * 14, y = 470 + i * 9 + Math.sin(time * .5 + i) * 6 - Math.abs(i - 2) * 8, s = .8;
+      items.push({ z: 3000, draw: () => { c.save(); c.translate(x, y); c.globalAlpha = a0; c.scale(-s, s); inked(c, col => drawEgret(c, time + i, col, true), egretCol, kpx / s); c.restore(); } });
+    }
+    items.sort((a, b) => b.z - a.z).forEach(i => i.draw());
   }
-  function drawWashes(c, k, reveal) {
-    if (!PLATE.washBake) bakeWashes();
-    if (!washCv || washCv.width !== canvas.width || washCv.height !== canvas.height) { washCv = document.createElement('canvas'); washCv.width = canvas.width; washCv.height = canvas.height; washCx = washCv.getContext('2d'); }
-    const w = washCx; w.setTransform(1, 0, 0, 1, 0, 0); w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, washCv.width, washCv.height);
-    setWorld(w, k); const [mx, my, mw, mh] = PLATE.maskRect; w.imageSmoothingEnabled = true; w.drawImage(PLATE.washBake, mx, my, mw, mh);
-    if (reveal < 1.6) {
-      w.globalCompositeOperation = 'destination-in';
-      const [cx, cy] = PLATE.ox, R0 = PLATE.maxDw * clamp(reveal * 1.45 - .4, 0, 1.2), fe = PLATE.maxDw * .3;
-      const g = w.createRadialGradient(cx, cy, Math.max(0, R0 - fe), cx, cy, Math.max(1, R0));
-      g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      w.fillStyle = g; w.fillRect(cx - 4000, cy - 4000, 8000, 8000);
-    }
-    w.globalCompositeOperation = 'source-over';
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(washCv, 0, 0);
-  }
-  function drawInk(c, k, reveal) {
-    setWorld(c, k); c.lineCap = 'round'; c.lineJoin = 'round';
-    const thin = 1 / Math.sqrt(cam.z);
-    for (const b of PLATE.buckets) {
-      const path = new Path2D(); let any = false;
-      for (const l of b.lines) {
-        const kk = reveal >= 2 ? 1 : clamp((reveal * 1.3 - l.r) / .16, 0, 1); if (kk <= 0) continue;
-        const n = l.p.length / 2, m = kk >= 1 ? n : Math.max(2, Math.floor(n * kk));
-        path.moveTo(l.p[0], l.p[1]); for (let i = 1; i < m; i++) path.lineTo(l.p[2 * i], l.p[2 * i + 1]); any = true;
-      }
-      if (!any) continue;
-      c.lineWidth = b.w * thin; c.strokeStyle = rgb(INK, b.a); c.stroke(path);
-    }
-  }
-  function bakePlate() {
-    bake = document.createElement('canvas'); bake.width = canvas.width; bake.height = canvas.height;
-    const b = bake.getContext('2d'); drawWashes(b, dpr, 2); drawInk(b, dpr, 2);
-  }
-
-  /* ========================================================= animals */
-  const INKCOL = new Proxy({}, { get: (_, k) => k === 'rimPass' ? true : INKS });
-  function inked(c, draw, col, kp) {
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.save(); c.translate(dx * kp, dy * kp); draw(INKCOL); c.restore(); }
-    draw(col);
-  }
-  // Verreaux's sifaka, front view, mid-dance. Local units: 100 = 0.85 m.
-  function drawSifaka(c, pose, col) {
-    const d = pose.dir, a = pose.air, cr = pose.crouch, w = pose.wave;
-    c.lineCap = 'round'; c.lineJoin = 'round';
-    c.strokeStyle = col.fur; c.lineWidth = 7.5;
-    c.beginPath(); c.moveTo(-d * 4, -44); c.bezierCurveTo(-d * 20, -34, -d * 42, -22 - a * 18, -d * (32 + a * 8), -4 - a * 44); c.stroke();
-    for (const side of [-1, 1]) {
-      const hip = [side * 8, -44 + cr * 5], knee = [lerp(side * 23, d * 20 + side * 6, a), lerp(-22 + cr * 7, -36, a)], foot = [lerp(side * 15, d * 34 + side * 5, a), lerp(0, -20, a)];
-      c.strokeStyle = col.fur; c.lineWidth = 12; c.beginPath(); c.moveTo(...hip); c.lineTo(...knee); c.stroke();
-      c.lineWidth = 6.5; c.beginPath(); c.moveTo(...knee); c.lineTo(...foot); c.stroke();
-      c.fillStyle = col.dark; c.beginPath(); c.ellipse(foot[0] + side * 2, foot[1], 5, 2.6, 0, 0, 7); c.fill();
-    }
-    c.save(); c.translate(0, -44); c.rotate(d * .14 * a); c.translate(0, 44);
-    c.fillStyle = col.fur; c.beginPath(); c.ellipse(0, -63 + cr * 5, 15, 23, 0, 0, 7); c.fill();
-    if (!col.rimPass) { c.strokeStyle = rgb(INK, .5); c.lineWidth = 1; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(5 + k * 2, -78 + cr * 5); c.quadraticCurveTo(12 + k, -63 + cr * 5, 5 + k * 2, -46 + cr * 5); c.stroke(); } }
-    for (const side of [-1, 1]) {
-      const sh = [side * 12, -77 + cr * 5], wv = Math.sin(w + side) * 3, el = [side * (24 + a * 5), -84 - a * 8 + wv], hd = [side * (21 + a * 7), -103 - a * 13 + wv];
-      c.strokeStyle = col.fur; c.lineWidth = 6.5; c.beginPath(); c.moveTo(...sh); c.lineTo(...el); c.lineTo(...hd); c.stroke();
-      c.fillStyle = col.dark; c.beginPath(); c.arc(hd[0], hd[1] - 2, 3.2, 0, 7); c.fill();
-    }
-    c.fillStyle = col.fur; c.beginPath(); c.arc(0, -94 + cr * 5, 12, 0, 7); c.fill();
-    if (!col.rimPass) {
-      c.fillStyle = col.cap; c.beginPath(); c.ellipse(0, -102 + cr * 5, 9.5, 5, 0, Math.PI, 0); c.fill();
-      c.fillStyle = col.face; c.beginPath(); c.ellipse(0, -91 + cr * 5, 6.4, 8, 0, 0, 7); c.fill();
-      c.fillStyle = '#e8a640'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 3, -93.5 + cr * 5, 1.5, 0, 7); c.fill(); }
-    }
-    c.restore();
-  }
-  // Verreaux's sifaka clinging upright to a trunk on its right, or mid-leap. 100 = 0.85 m.
-  function drawClinger(c, pose, col) {
-    const f = pose.fly; c.lineCap = 'round'; c.lineJoin = 'round';
-    c.strokeStyle = col.fur; c.lineWidth = 7;
-    c.beginPath(); c.moveTo(-2, -34); c.bezierCurveTo(-10, -12, lerp(-4, -30, f), lerp(6, -20, f), lerp(-14, -48, f), lerp(24, -30, f)); c.stroke();
-    for (const k of [0, 1]) {
-      const o = k * 5, hip = [0, -32], knee = [lerp(-12 + o, -20, f), lerp(-20 + o, -40 + o, f)], foot = [lerp(10, -40 + o, f), lerp(-4 + o * .6, -36 + o, f)];
-      c.strokeStyle = col.fur; c.lineWidth = 11; c.beginPath(); c.moveTo(...hip); c.lineTo(...knee); c.stroke();
-      c.lineWidth = 6; c.beginPath(); c.moveTo(...knee); c.lineTo(...foot); c.stroke();
-      c.fillStyle = col.dark; c.beginPath(); c.ellipse(foot[0] + 2, foot[1], 3.5, 2.4, 0, 0, 7); c.fill();
-    }
-    c.fillStyle = col.fur; c.beginPath(); c.ellipse(2, -56, 11.5, 23, lerp(.08, .5, f), 0, 7); c.fill();
-    if (!col.rimPass) { c.strokeStyle = rgb(INK, .5); c.lineWidth = 1; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-6 + k * 2, -72); c.quadraticCurveTo(-10 + k, -56, -6 + k * 2, -40); c.stroke(); } }
-    for (const k of [0, 1]) {
-      const sh = [6, -72 + k * 3], el = [lerp(16, 22, f), lerp(-82 + k * 4, -86, f)], hd = [lerp(13 + k * 2, 34, f), lerp(-96 + k * 6, -92 + k * 8, f)];
-      c.strokeStyle = col.fur; c.lineWidth = 6; c.beginPath(); c.moveTo(...sh); c.lineTo(...el); c.lineTo(...hd); c.stroke();
-      c.fillStyle = col.dark; c.beginPath(); c.arc(hd[0], hd[1], 3, 0, 7); c.fill();
-    }
-    c.fillStyle = col.fur; c.beginPath(); c.arc(-2, -86, 10.5, 0, 7); c.fill();
-    if (!col.rimPass) {
-      c.fillStyle = col.cap; c.beginPath(); c.ellipse(-2, -93, 8.5, 4.5, 0, Math.PI, 0); c.fill();
-      c.fillStyle = col.face; c.beginPath(); c.ellipse(-3, -84, 5.6, 7, 0, 0, 7); c.fill();
-      c.fillStyle = '#e8a640'; for (const s2 of [-2.6, 2.2]) { c.beginPath(); c.arc(-3 + s2, -86, 1.3, 0, 7); c.fill(); }
-    }
-  }
-  // Ring-tailed lemur, side view facing +x. Local units: 100 = 0.45 m nose to rump.
-  function drawLemur(c, pose, col) {
-    const ph = pose.ph, hop = pose.hop, sw = Math.sin(pose.t * 1.7 + pose.seed) * 5;
-    c.lineCap = 'round'; c.lineJoin = 'round';
-    const tail = new Path2D(); tail.moveTo(-30, -36); tail.bezierCurveTo(-52, -40, -60 + sw * .3, -76, -52 + sw * .6, -102); tail.bezierCurveTo(-46 + sw, -122, -30 + sw, -128, -21 + sw, -118);
-    c.lineWidth = 11; c.strokeStyle = col.black; c.stroke(tail);
-    if (!col.rimPass) { c.lineCap = 'butt'; c.setLineDash([6.2, 6.2]); c.strokeStyle = col.white; c.stroke(tail); c.setLineDash([]); c.lineCap = 'round'; c.fillStyle = col.black; c.beginPath(); c.arc(-21 + sw, -118, 5.5, 0, 7); c.fill(); }
-    const leg = (hx, off, far) => {
-      const q = ph + off, fx = hx + Math.sin(q) * (9 + hop * 10), fy = -Math.max(0, Math.cos(q)) * 6 - hop * 6, kx = (hx + fx) / 2 + (hx < 0 ? -5 : 4), ky = -15 - hop * 4;
-      c.strokeStyle = far ? col.legFar : col.leg; c.lineWidth = 6.5; c.beginPath(); c.moveTo(hx, -28); c.lineTo(kx, ky); c.lineTo(fx, fy); c.stroke();
-      c.fillStyle = col.black; c.beginPath(); c.ellipse(fx + 2, fy - 1, 4, 2.2, 0, 0, 7); c.fill();
-    };
-    leg(-22, Math.PI, true); leg(22, 0, true);
-    c.fillStyle = col.back;
-    c.beginPath(); c.moveTo(-35, -31); c.bezierCurveTo(-37, -43, -14, -49, 8, -47); c.bezierCurveTo(23, -46, 31, -43, 35, -35); c.bezierCurveTo(37, -27, 24, -22, 6, -22); c.bezierCurveTo(-14, -22, -33, -22, -35, -31); c.fill();
-    if (!col.rimPass) {
-      c.fillStyle = col.belly; c.beginPath(); c.ellipse(4, -25, 22, 4.5, 0, 0, 7); c.fill();
-      c.strokeStyle = rgb(INK, .45); c.lineWidth = 1; for (let k = -24; k < 26; k += 4) { c.beginPath(); c.moveTo(k, -30); c.lineTo(k + 2, -24); c.stroke(); }
-    }
-    leg(-22, 0, false); leg(22, Math.PI, false);
-    c.fillStyle = col.rimPass ? col.back : col.face; c.beginPath(); c.arc(42, -42, 9, 0, 7); c.moveTo(46, -48); c.lineTo(58, -39); c.lineTo(47, -34); c.fill();
-    c.fillStyle = col.back; c.beginPath(); c.moveTo(34, -47); c.lineTo(36, -57); c.lineTo(42, -49); c.fill();
-    if (!col.rimPass) {
-      c.fillStyle = col.black; c.beginPath(); c.moveTo(42, -46); c.lineTo(50, -43); c.lineTo(44, -39); c.fill();
-      c.beginPath(); c.arc(57.5, -39, 2.2, 0, 7); c.fill();
-      c.fillStyle = '#e8a23c'; c.beginPath(); c.arc(45, -43, 1.6, 0, 7); c.fill();
-    }
+  function labelsAvenue(p, c) {
+    if (p.state !== 'live' || p.vw < 760) return;
+    const la = clamp((time - p.liveAt - .6) * 1.2, 0, 1), fade = x => clamp(Math.min(x - 60, p.vw - x - 60) / 120, 0, 1);
+    const t = TREES.find(t => t.X > 4 && t.z > 26 && t.z < 34) || TREES.find(t => t.X > 4 && t.z > 20);
+    if (t) { const [x0, y0] = P(t.X, t.z), [x, y] = worldToScreen(p, x0 + t.D * F / t.z * .55, y0 - t.H * F / t.z * .45); label(c, x, y, 1, 'Adansonia grandidieri', 'Grandidier’s baobab, 25 to 30 m tall', la, 0); }
+    const ca = p.anim && p.anim.cart;
+    if (ca && ca.a > .5) { const [x, y] = worldToScreen(p, ca.x, ca.y); label(c, x, y, -1, 'Bos indicus', 'Zebu still pull the carts on the RN8', la * ca.a * fade(x), 30); }
   }
   // Zebu cart heading away up the road. Local units: 100 = 1 m.
   function drawCart(c, t, col) {
@@ -793,76 +830,707 @@
     c.strokeStyle = col.bill; c.lineWidth = 1.4; c.beginPath(); c.moveTo(11, -37 + bob); c.lineTo(17, -35 + bob); c.stroke();
   }
 
-  const sifCol = { fur: '#f3ead9', face: INKS, cap: '#9a6a48', dark: INKS };
-  const lemCol = { back: '#b9ada3', belly: '#f2eadb', white: '#f4ecdc', black: INKS, face: '#f2eadb', leg: '#ab9f96', legFar: '#8d827a' };
-  const cartCol = { zebu: '#d8c7b2', horn: '#efe6d2', cart: '#b88d64', wheel: '#9a6f4e', man: '#7d5a45', hat: '#d9be86' };
-  const walkCol = { skin: '#8a5b45', cloth: '#efe2c4', basket: '#cfa766' };
-  const egretCol = { white: '#f8f2e4', leg: '#7a6a3a', bill: '#d9a53a' };
-  const SIFAKAS = [{ off: 0, z: 11.5, k: 1 }, { off: .3, z: 11.5, k: .96 }, { off: .66, z: 11.5, k: .72 }];
-  const LEMURS = [{ off: 0, k: 1.15, seed: 1 }, { off: 1.1, k: 1.1, seed: 2 }, { off: 2.0, k: .8, seed: 3 }, { off: 3.4, k: 1.15, seed: 4 }];
-  const LOOP = 36;
-  let animAt = 1e9; const anim = {};
 
-  function drawAnimals(c) {
-    const items = [], at = reduce ? 6 : time - animAt, kpx = 1 / S();
-    anim.sifaka = anim.lemur = anim.cart = anim.clinger = null;
+  /* ============================================ Plate I: rainforest edge, north-east coast
+     Panther chameleons favour sunny edges: river banks, clearings, the margins of forest.
+     Standing on a bank, looking across a clearing to a river with the forest wall on the left. */
+  const FO = { HZ: 520, VPX: 820, F: 600, EYE: 2 };
+  const Pf = (X, z) => [FO.VPX + X * FO.F / z, FO.HZ + FO.EYE * FO.F / z];
+  const Phf = (X, z, h) => [FO.VPX + X * FO.F / z, FO.HZ - (h - FO.EYE) * FO.F / z];
+  const groundZf = y => y > FO.HZ + .3 ? FO.EYE * FO.F / (y - FO.HZ) : 4000;
+  const riverAt = z => { const c = 9.5 + .12 * z + 2.5 * Math.sin(z / 14), hw = 5 + .02 * z; return [c - hw, c + hw]; };
+  const FTREES = (() => {
+    const R = rng(31), out = [];
+    for (let i = 0; i < 58; i++) { const z = 8 + Math.pow(R(), .9) * 62, X = -62 + R() * 64; if (X > -1 && z < 22) continue; out.push({ X, z, D: .4 + R() * 1, H: 24 + R() * 12, seed: 700 + i, but: R() < .45 }); }
+    // the far bank: a wall of crowns along the river
+    for (let i = 0; i < 34; i++) { const z = 38 + Math.pow(R(), .7) * 190, X = riverAt(z)[1] + 1.5 + R() * 45; out.push({ X, z, D: .7 + R() * .8, H: 16 + R() * 14, seed: 790 + i, far: true }); }
+    return out.sort((a, b) => b.z - a.z);
+  })();
+  const RAVENALA = [{ X: 2.2, z: 15, h: 5.6, r: 3.3 }, { X: 7.6, z: 33, h: 7, r: 3.6 }, { X: 22.5, z: 46, h: 8, r: 3.8 }, { X: -2.4, z: 40, h: 6.4, r: 3.2 }];
+  const FERNS = [{ X: -1.8, z: 10.5, h: 3.4 }, { X: -6, z: 13.5, h: 4.4 }, { X: 1.4, z: 25, h: 4 }];
+  const PANDANUS = [{ X: 6.1, z: 11.5, h: 3.4 }, { X: 21.5, z: 25, h: 4.2 }];
+
+  function buildForest(E, pl) {
+    const { R, px, x0w, x1w, y0w, y1w, stroke, wash, tint, polyPath, lineWash, foliage, cylinder, skyWash, occlude, commit } = E;
+    const { HZ: H0, F: FF, EYE: EY } = FO;
+    E.groundZ = groundZf;
+    const fogA = z => lerp(.95, .38, clamp((z - 8) / 120, 0, 1));
+    const fogCol = (col, z) => rgb(mix(col, [232, 226, 200], clamp((z - 10) / 140, 0, .8)));
+    const SUN = { x: 1300, y: 150 };
+    // light falls in shafts through the canopy from the upper right; hatching thins inside them
+    const shaft = (x, y) => { const u = (x - SUN.x) * .55 + (y - SUN.y) * .84, v = Math.sin(u * .018) * .5 + Math.sin(u * .041 + 2) * .3; return clamp(v, 0, 1) * clamp((H0 - y) / 300, 0, 1); };
+
+    /* ---- geometry */
+    const trees = FTREES.map(t => {
+      const s = FF / t.z, [x0, y0] = Pf(t.X, t.z), W = t.D * s, top = y0 - (t.H - EY) * s - EY * s * 0 , R2 = rng(t.seed), nl = noise1(R2), lean = (R2() - .5) * .03;
+      const L = [], Rt = [];
+      for (let i = 0; i <= 30; i++) { const u = i / 30, y = lerp(y0, top, u), hw = W / 2 * (1 + (t.but ? .9 * Math.exp(-u * 30) : .15 * Math.exp(-u * 25)) - .25 * u), cx = x0 + lean * (y0 - y); L.push([cx - hw * (1 + .04 * nl(u * 6)), y]); Rt.push([cx + hw * (1 + .04 * nl(u * 6 + 9)), y]); }
+      const poly = []; L.forEach(q => poly.push(q[0], q[1])); for (let i = Rt.length - 1; i >= 0; i--) poly.push(Rt[i][0], Rt[i][1]);
+      const cw = W * (t.far ? 5 + R2() * 3 : 4 + R2() * 3), ch = W * (2.4 + R2()), ccy = top + ch * .2, clumps = [];
+      for (let k = 0; k < 12; k++) { const u = (k + .5) / 12 * 2 - 1; clumps.push([x0 + u * cw + (R2() - .5) * W, ccy + (R2() - .5) * ch, W * (1 + R2()) * (1 - .3 * Math.abs(u)), W * (.7 + R2() * .5)]); }
+      clumps.sort((a, b) => a[1] - b[1]);
+      return { ...t, s, x0, y0, W, top, L, Rt, poly, clumps, R2 };
+    });
+    const ravs = RAVENALA.map(rv => {
+      const s = FF / rv.z, [bx, by] = Pf(rv.X, rv.z), th = rv.h * s, tw = .45 * s, tx = bx, ty = by - th, leaves = [];
+      for (let k = 0; k < 18; k++) {
+        const u = k / 17, ang = lerp(.2, Math.PI - .2, u), droop = Math.pow(1 - Math.sin(ang), 1.6) * .9 * (u < .5 ? 1 : -1);
+        const a2 = ang - droop * (u < .5 ? 1 : 1), d = [Math.cos(ang), -Math.sin(ang)], d2 = [Math.cos(a2), -Math.sin(a2)];
+        const pl0 = rv.r * .55 * s * (1 - .25 * Math.abs(u - .5)), pe = [tx + d[0] * pl0, ty + d[1] * pl0], bl = rv.r * .6 * s, bw = rv.r * .11 * s;
+        const edgeL = [], edgeR = [];
+        for (let q = 0; q <= 12; q++) { const t = q / 12, cx = pe[0] + d2[0] * bl * t, cy = pe[1] + d2[1] * bl * t + (Math.abs(d2[0]) * bl * .15 * t * t), w = bw * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), .6); edgeL.push([cx - d2[1] * w, cy + d2[0] * w]); edgeR.push([cx + d2[1] * w, cy - d2[0] * w]); }
+        leaves.push({ pe, d2, bl, bw, edgeL, edgeR, petiole: [tx, ty, pe[0], pe[1]] });
+      }
+      return { ...rv, s, bx, by, th, tw, tx, ty, leaves };
+    });
+    const ferns = FERNS.map(f => {
+      const s = FF / f.z, [bx, by] = Pf(f.X, f.z), th = f.h * s, top = [bx + s * .2, by - th], fronds = [];
+      for (let k = 0; k < 11; k++) {
+        const a = -Math.PI / 2 + (k / 10 - .5) * 3.4 + (R() - .5) * .2, L = (2.2 + R() * .6) * s, d = [Math.cos(a), Math.sin(a)];
+        const mid = [top[0] + d[0] * L * .5, top[1] + d[1] * L * .5 - L * .2], end = [top[0] + d[0] * L, top[1] + d[1] * L + L * .3];
+        const pts = []; for (let q = 0; q <= 16; q++) { const t = q / 16, it = 1 - t; pts.push([it * it * top[0] + 2 * it * t * mid[0] + t * t * end[0], it * it * top[1] + 2 * it * t * mid[1] + t * t * end[1]]); }
+        fronds.push(pts);
+      }
+      return { ...f, s, bx, by, th, top, fronds };
+    });
+    const pans = PANDANUS.map(pd => {
+      const s = FF / pd.z, [bx, by] = Pf(pd.X, pd.z), th = pd.h * s, top = [bx - s * .3, by - th], tufts = [];
+      for (const [dx, dy] of [[-1.1, -.4], [.9, -.7], [.1, -1.2]]) {
+        const tip = [top[0] + dx * s, top[1] + dy * s], leaves = [];
+        for (let k = 0; k < 16; k++) { const a = -Math.PI / 2 + (k / 15 - .5) * 3.8, L = (1.3 + R() * .5) * s, d = [Math.cos(a), Math.sin(a)]; leaves.push([tip[0], tip[1], tip[0] + d[0] * L * .55, tip[1] + d[1] * L * .55 - L * .25, tip[0] + d[0] * L, tip[1] + d[1] * L + L * .35]); }
+        tufts.push({ tip, leaves });
+      }
+      return { ...pd, s, bx, by, th, top, tufts };
+    });
+    const bushes = [];
+    for (let i = 0; i < 150; i++) {
+      const z = 7 + Math.pow(R(), 1.1) * 60, X = -64 + R() * 66; if (X > -.5 && z < 26) continue;
+      const s = FF / z, [x, y] = Pf(X, z), r = (1.2 + R() * 2.2) * s * .6, cl = [];
+      for (let k = 0; k < 5; k++) cl.push([x + (R() - .5) * r * 2, y - r * (.5 + R() * 1.1), r * (.5 + R() * .4), r * (.4 + R() * .25)]);
+      cl.sort((a, b) => a[1] - b[1]); bushes.push({ z, x, y, clumps: cl });
+    }
+    const canopy = [];
+    for (let i = 0; i < 90; i++) {
+      const u = R(), x = lerp(x0w - 60, x1w + 60, u), y = y0w - 50 + R() * lerp(40, 150, Math.abs(Math.sin(u * 5.3 + 1))), r = 34 + R() * 46;
+      canopy.push([x, y, r * 1.3, r * .75]);
+    }
+    canopy.sort((a, b) => a[1] - b[1]);
+    const hills = [{ z: 2400, base: H0 - 4, amp: 120, f: .0025, seed: 3 }, { z: 1300, base: H0 - 2, amp: 60, f: .005, seed: 7 }];
+    const hillTop = (h, x) => h.base - h.amp * (fbm(x * h.f + h.seed, h.seed) * .9 + .1) * clamp((x - 520) / 260, 0, 1);
+
+    /* ---- occlusion */
+    for (const h of hills) occlude(h.z, zx => { zx.beginPath(); zx.moveTo(x0w - 20, H0 + 2); for (let x = x0w - 20; x <= x1w + 20; x += 6) zx.lineTo(x, hillTop(h, x)); zx.lineTo(x1w + 20, H0 + 2); zx.fill(); });
+    for (const t of trees) occlude(t.z, zx => { zx.beginPath(); zx.moveTo(t.poly[0], t.poly[1]); for (let i = 2; i < t.poly.length; i += 2) zx.lineTo(t.poly[i], t.poly[i + 1]); zx.fill(); for (const [cx, cy, rx, ry] of t.clumps) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); } });
+    occlude(14, zx => { for (const [cx, cy, rx, ry] of canopy) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); } });
+    for (const b of bushes) occlude(b.z, zx => { for (const [cx, cy, rx, ry] of b.clumps) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); } });
+    for (const rv of ravs) occlude(rv.z, zx => { zx.fillRect(rv.tx - rv.tw / 2, rv.ty, rv.tw, rv.th); zx.lineWidth = .1 * rv.s; for (const l of rv.leaves) { zx.beginPath(); zx.moveTo(...l.petiole.slice(0, 2)); zx.lineTo(...l.petiole.slice(2)); zx.stroke(); zx.beginPath(); l.edgeL.forEach(q => zx.lineTo(...q)); for (let i = l.edgeR.length - 1; i >= 0; i--) zx.lineTo(...l.edgeR[i]); zx.fill(); } });
+    for (const f of ferns) occlude(f.z, zx => { zx.lineWidth = .22 * f.s; zx.beginPath(); zx.moveTo(f.bx, f.by); zx.lineTo(...f.top); zx.stroke(); zx.lineWidth = .3 * f.s; for (const fr of f.fronds) { zx.beginPath(); fr.forEach(q => zx.lineTo(...q)); zx.stroke(); } });
+    for (const pd of pans) occlude(pd.z, zx => { zx.lineWidth = .25 * pd.s; zx.beginPath(); zx.moveTo(pd.bx, pd.by - pd.s); zx.lineTo(...pd.top); zx.stroke(); zx.lineWidth = .08 * pd.s; for (const tf of pd.tufts) for (const l of tf.leaves) { zx.beginPath(); zx.moveTo(l[0], l[1]); zx.quadraticCurveTo(l[2], l[3], l[4], l[5]); zx.stroke(); } });
+    const bigLeaves = [];
+    for (let k = 0; k < 4; k++) {
+      const z = 3.4 + k * .25, s = FF / z, [bx, by] = Pf(2.9 + k * .45, z), ang = -Math.PI / 2 + (k - 1.5) * .45, L = (.7 + (k % 2) * .25) * s, w = .55 * L;
+      const sx = bx + Math.cos(ang) * L * .5, sy = by + Math.sin(ang) * L * .7, tip = [sx + Math.cos(ang + .9) * L * .9, sy + Math.sin(ang + .9) * L * .9 + L * .2];
+      const outline = [], N = 28, ca = Math.cos(ang + Math.PI / 2 + .9), sa = Math.sin(ang + Math.PI / 2 + .9);
+      for (let q = 0; q <= N; q++) { const t = q / N * Math.PI * 2, r = (1 - Math.cos(t)) * .5, hx = Math.sin(t) * w * r * 1.1, hy = -Math.cos(t) * L * .5 - L * .5 + (q === 0 || q === N ? L * .12 : 0); outline.push(sx + hx * ca - hy * sa, sy + hx * sa + hy * ca); }
+      bigLeaves.push({ z, bx, by, sx, sy, tip, w, outline });
+    }
+    for (const lf of bigLeaves) occlude(lf.z, zx => { zx.beginPath(); zx.moveTo(lf.outline[0], lf.outline[1]); for (let i = 2; i < lf.outline.length; i += 2) zx.lineTo(lf.outline[i], lf.outline[i + 1]); zx.fill(); });
+    commit();
+
+    /* ---- sky and hills */
+    skyWash(c => {
+      const g = c.createLinearGradient(0, Math.min(y0w, 0), 0, H0);
+      g.addColorStop(0, '#a9bfb8'); g.addColorStop(.55, '#d9dcc0'); g.addColorStop(1, '#f2e2b2');
+      c.globalAlpha = .55; c.fillStyle = g; c.fillRect(x0w - 60, y0w - 60, x1w - x0w + 120, H0 - y0w + 62);
+      const sg = c.createRadialGradient(SUN.x, SUN.y, 0, SUN.x, SUN.y, 420); sg.addColorStop(0, 'rgba(252,236,170,.85)'); sg.addColorStop(1, 'rgba(252,236,170,0)');
+      c.globalAlpha = .6; c.fillStyle = sg; c.fillRect(SUN.x - 420, SUN.y - 420, 840, 840); c.globalAlpha = 1;
+    });
+    for (let y = y0w - 4; y < H0 - 3;) {
+      const u = clamp((y - Math.max(y0w, 0)) / (H0 - Math.max(y0w, 0)), 0, 1), sp = lerp(3.6, 6.4, Math.pow(u, .8)) * px;
+      const pts = []; for (let x = x0w - 10; x <= x1w + 10; x += 6 * px) pts.push(x, y + Math.sin(x * .011 + y * .3) * .35 * px);
+      stroke(pts, .5 * px, lerp(.5, .25, u), 1e8, { keep: (x, yy) => Math.hypot(x - SUN.x, yy - SUN.y) > 90 + hash2(Math.round(x / 9), Math.round(yy)) * 200, step: 5 * px });
+      y += sp;
+    }
+    for (const h of hills) {
+      const top = [], poly = [x0w - 20, H0 + 2];
+      for (let x = x0w - 20; x <= x1w + 20; x += 3 * px) { const y = hillTop(h, x); top.push(x, y); poly.push(x, y); }
+      poly.push(x1w + 20, H0 + 2);
+      const hp = polyPath(poly); wash(c => tint(c, hp, h.z > 2000 ? '#a3b3a8' : '#859d80', .55));
+      stroke(top, .55 * px, h.z > 2000 ? .4 : .55, h.z);
+      // a skyline of tree crowns along the ridge, and ruling below for the haze
+      for (let i = 0; i < top.length - 2; i += 4) if (top[i + 1] < H0 - 3) { const x = top[i], y = top[i + 1], r = (1.5 + hash2(i, h.seed) * 2.5) * px; stroke([x - r, y + r * .3, x - r * .5, y - r * .6, x + r * .5, y - r * .5, x + r, y + r * .3], .45 * px, h.z > 2000 ? .3 : .45, h.z); }
+      for (let y = H0 - 2; ; y -= 3.2 * px) { let any = false; const seg = []; for (let x = x0w; x <= x1w; x += 6 * px) { if (hillTop(h, x) < y - 2 * px) { seg.push(x, y); any = true; } } if (!any) break; stroke(seg, .45 * px, h.z > 2000 ? .22 : .32, h.z, { keep: (x, yy) => hillTop(h, x) < yy - 2 * px && vnoise(x * .03, yy * .2) > .3 }); }
+    }
+
+    /* ---- the ground, the river and its banks */
+    const bankL = [], bankR = [];
+    for (let z = 3; z < 2600; z *= 1.05) { const [a, b] = riverAt(z); bankL.push(...Pf(a, z)); bankR.push(...Pf(b, z)); }
+    const riverPoly = [...bankL]; for (let i = bankR.length - 2; i >= 0; i -= 2) riverPoly.push(bankR[i], bankR[i + 1]);
+    const riverPath = polyPath(riverPoly);
+    const inRiver = (x, y) => { const z = groundZf(y), [a, b] = riverAt(z), xa = Pf(a, z)[0], xb = Pf(b, z)[0]; return x > xa && x < xb; };
+    wash(c => {
+      const g = c.createLinearGradient(0, H0, 0, y1w); g.addColorStop(0, '#bfc184'); g.addColorStop(.3, '#9aa25e'); g.addColorStop(1, '#6f7340');
+      const gp = new Path2D(); gp.rect(x0w - 60, H0, x1w - x0w + 120, y1w - H0 + 60); gp.addPath(riverPath);
+      c.globalAlpha = .6; c.fillStyle = g; c.fill(gp, 'evenodd'); c.globalAlpha = 1;
+      const rg = c.createLinearGradient(0, H0, 0, y1w); rg.addColorStop(0, '#e9e2bf'); rg.addColorStop(.3, '#a9bcb4'); rg.addColorStop(1, '#6f8c8a');
+      tint(c, riverPath, rg, .75);
+    });
+    stroke(bankL, .8 * px, .8, 'g'); stroke(bankR, .8 * px, .7, 'g');
+    for (let y = H0 + 1.5 * px; y < y1w; ) {
+      const z = groundZf(y), [a, b] = riverAt(z), xa = Pf(a, z)[0], xb = Pf(b, z)[0], u = clamp((y - H0) / 300, 0, 1);
+      stroke([xa + 2 * px, y, xb - 2 * px, y], .5 * px, lerp(.5, .65, u), 'g', { keep: (x, yy) => vnoise(x * .04, yy * .35) > .28, step: 3 * px });
+      stroke([x0w - 10, y, xa - 2 * px, y], .45 * px, lerp(.3, .4, u), 'g', { keep: (x, yy) => vnoise(x * .02 + 5, yy * .2) > .45, step: 4 * px });
+      stroke([xb + 2 * px, y, x1w + 10, y], .45 * px, lerp(.3, .4, u), 'g', { keep: (x, yy) => vnoise(x * .02 + 9, yy * .2) > .45, step: 4 * px });
+      y += lerp(2.3, 6, u) * px;
+    }
+    // grass along the near bank and across the clearing
+    for (let i = 0; i < 700; i++) {
+      const z = 3.2 + Math.pow(R(), 1.6) * 80, [a] = riverAt(z), X = lerp(-50, a + .6, Math.pow(R(), .5)), [x, y] = Pf(X, z), s = FF / z, h = (.15 + R() * .45) * s;
+      if (h < 1.2 * px) continue;
+      for (let b = 0; b < 3; b++) { const lean = (b - 1) * h * .35 + (R() - .5) * h * .2; stroke([x, y, x + lean * .4, y - h * .55, x + lean, y - h * (.75 + R() * .3)], .45 * px, fogA(z) * .55, z); }
+    }
+    // reflections of the bank plants in the water
+    for (const rv of ravs) for (let k = -2; k <= 2; k++) { const x = rv.tx + k * rv.tw * .5; stroke([x, rv.by, x, rv.by + rv.th * .8], .5 * px, .35, 'g', { keep: (xx, yy) => inRiver(xx, yy) && vnoise(xx * .2, yy * .3) > .35, step: 2.5 * px }); }
+
+    /* ---- the forest wall */
+    for (const t of trees) {
+      const a = fogA(t.z), z = t.z;
+      const tp = polyPath(t.poly);
+      wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, tp, fogCol('#8f8068', t.z), .85, false); c.globalCompositeOperation = 'multiply'; });
+      cylinder(t.L, t.Rt, z, a, { lightRight: true, dense: true, keep: (x, y) => R() > shaft(x, y) * .7 });
+      // moss and a few epiphytes
+      if (t.W * pl.bs > 10) for (let k = 0; k < 2; k++) {
+        const u = .3 + R() * .4, i = Math.floor(u * 30), x = lerp(t.L[i][0], t.Rt[i][0], .3), y = t.L[i][1], r = t.W * 1.1;
+        for (let m = 0; m < 9; m++) { const ang = -Math.PI * (.1 + .8 * m / 8), l = r * (.7 + R() * .5); stroke([x, y, x + Math.cos(ang) * l * .5, y + Math.sin(ang) * l * .6 - l * .1, x + Math.cos(ang) * l, y + Math.sin(ang) * l * .5], .55 * px, a * .8, z - .2); }
+        const ep = new Path2D(); ep.moveTo(x + r, y); ep.ellipse(x, y - r * .3, r, r * .45, 0, 0, 7); wash(c => tint(c, ep, '#7d9a55', .5, false));
+      }
+      if (t.top > y0w - 40) foliage(t.clumps, z, a, fogCol('#6f8a4c', t.z), .8);
+    }
+    // lianas swinging between neighbouring trunks
+    const near = trees.filter(t => t.z < 40 && t.W * pl.bs > 8);
+    for (let i = 0; i < near.length; i++) {
+      const A = near[i], B = near.reduce((m, q) => q !== A && Math.abs(q.x0 - A.x0) > 30 && Math.abs(q.x0 - A.x0) < 260 && (!m || Math.abs(q.x0 - A.x0) < Math.abs(m.x0 - A.x0)) ? q : m, null);
+      if (!B || R() < .3) continue;
+      const ya = lerp(A.y0, A.top, .3 + R() * .35), yb = lerp(B.y0, B.top, .3 + R() * .35), sag = 60 + R() * 120, z = Math.max(A.z, B.z) - .5;
+      const pts = []; for (let q = 0; q <= 24; q++) { const t = q / 24; pts.push(lerp(A.x0, B.x0, t), lerp(ya, yb, t) + Math.sin(Math.PI * t) * sag); }
+      stroke(pts, .9 * px, .8, z); stroke(pts.map((v, j) => j % 2 ? v + 1.6 * px : v), .5 * px, .5, z);
+      if (R() < .6) { const hx = lerp(A.x0, B.x0, .35), hy = lerp(ya, yb, .35) + Math.sin(Math.PI * .35) * sag, l = 60 + R() * 140; stroke([hx, hy, hx + 4, hy + l * .5, hx - 3, hy + l, hx + 6, hy + l + 10, hx + 12, hy + l], .7 * px, .7, z); }
+    }
+    for (const b of bushes) foliage(b.clumps, b.z, fogA(b.z), fogCol('#6f8f4f', b.z));
+    foliage(canopy, 14, .95, '#4f6d3c', .8);
+    for (let k = 0; k < 26; k++) {
+      const q = canopy[Math.floor(R() * canopy.length)], x = q[0] + (R() - .5) * q[2], y = q[1] + q[3] * .6, l = 80 + R() * 260, sw = (R() - .5) * 30;
+      stroke([x, y, x + sw * .3, y + l * .4, x + sw, y + l * .8, x + sw * .6, y + l], .7 * px, .75, 13.5);
+      if (R() < .5) stroke([x + sw * .6, y + l, x + sw * .6 + 8, y + l + 10, x + sw * .6 + 2, y + l + 16, x + sw * .6 - 4, y + l + 8], .6 * px, .7, 13.5);
+    }
+    // ground ferns in the foreground
+    for (let k = 0; k < 16; k++) {
+      const z = 4 + R() * 5, X = -16 + R() * 15, s = FF / z, [bx, by] = Pf(X, z);
+      for (let f = 0; f < 6; f++) {
+        const a = -Math.PI / 2 + (f / 5 - .5) * 2.6, L = (.6 + R() * .4) * s, d = [Math.cos(a), Math.sin(a)], mid = [bx + d[0] * L * .5, by + d[1] * L * .5 - L * .25], end = [bx + d[0] * L, by + d[1] * L + L * .25], pts = [];
+        for (let q = 0; q <= 12; q++) { const t = q / 12, it = 1 - t; pts.push([it * it * bx + 2 * it * t * mid[0] + t * t * end[0], it * it * by + 2 * it * t * mid[1] + t * t * end[1]]); }
+        stroke(pts.flatMap(q => q), .55 * px, .8, z);
+        const fp = new Path2D(); pts.slice(3).forEach((q, i) => i ? fp.lineTo(...q) : fp.moveTo(...q)); lineWash(fp, '#82a35a', .45, .22 * s);
+        for (let i = 2; i < pts.length - 1; i++) { const [x, y] = pts[i], dx = pts[i + 1][0] - pts[i - 1][0], dy = pts[i + 1][1] - pts[i - 1][1], dd = Math.hypot(dx, dy) || 1, l = .14 * s * (1 - i / pts.length) + 1.2 * px; for (const sg of [-1, 1]) stroke([x, y, x - dy / dd * l * sg + dx / dd * l * .3, y + dx / dd * l * sg + dy / dd * l * .3], .45 * px, .65, z); }
+      }
+    }
+
+    /* ---- traveller's trees: a fan of paddle leaves held in one plane */
+    for (const rv of ravs) {
+      const a = fogA(rv.z), z = rv.z, Lp = [], Rp = [];
+      for (let i = 0; i <= 16; i++) { const y = lerp(rv.by, rv.ty, i / 16); Lp.push([rv.tx - rv.tw / 2, y]); Rp.push([rv.tx + rv.tw / 2, y]); }
+      const tpath = polyPath([rv.tx - rv.tw / 2, rv.by, rv.tx + rv.tw / 2, rv.by, rv.tx + rv.tw / 2, rv.ty, rv.tx - rv.tw / 2, rv.ty]);
+      wash(c => tint(c, tpath, '#a59a7c', .6, false));
+      cylinder(Lp, Rp, z, a, { lightRight: true, rings: false });
+      for (let y = rv.by - 3 * px; y > rv.ty; y -= Math.max(3 * px, .32 * rv.s)) stroke([rv.tx - rv.tw / 2, y, rv.tx, y - 1 * px, rv.tx + rv.tw / 2, y], .5 * px, a * .6, z);
+      for (const l of rv.leaves) {
+        stroke(l.petiole, .7 * px, a * .8, z);
+        const out = [...l.edgeL.flatMap(q => q)], back = [...l.edgeR].reverse().flatMap(q => q);
+        stroke(out, .65 * px, a * .85, z); stroke(back, .65 * px, a * .85, z);
+        stroke([l.pe[0], l.pe[1], l.pe[0] + l.d2[0] * l.bl, l.pe[1] + l.d2[1] * l.bl + Math.abs(l.d2[0]) * l.bl * .15], .5 * px, a * .7, z);
+        // parallel veins on the shaded half, and the tears that wind makes along them
+        for (let q = 1; q < 12; q += 1) { const e = l.edgeR[q], m = [lerp(l.edgeL[q][0], e[0], .5), lerp(l.edgeL[q][1], e[1], .5)]; stroke([m[0], m[1], e[0], e[1]], .45 * px, a * .5, z, { keep: () => true }); }
+        const lp = new Path2D(); l.edgeL.forEach((q, i) => i ? lp.lineTo(...q) : lp.moveTo(...q)); for (let i = l.edgeR.length - 1; i >= 0; i--) lp.lineTo(...l.edgeR[i]); lp.closePath();
+        wash(c => tint(c, lp, fogCol('#86a35e', rv.z), .55, false));
+        const pp = new Path2D(); pp.moveTo(l.petiole[0], l.petiole[1]); pp.lineTo(l.petiole[2], l.petiole[3]); lineWash(pp, '#b8b27a', .5, .1 * rv.s);
+      }
+    }
+    /* ---- tree ferns */
+    for (const f of ferns) {
+      const a = fogA(f.z), z = f.z, Lp = [], Rp = [], tw = .22 * f.s;
+      for (let i = 0; i <= 14; i++) { const u = i / 14, x = lerp(f.bx, f.top[0], u), y = lerp(f.by, f.top[1], u); Lp.push([x - tw / 2, y]); Rp.push([x + tw / 2, y]); }
+      cylinder(Lp, Rp, z, a, { rings: false });
+      for (let i = 1; i < 14; i++) { const [x, y] = Lp[i]; stroke([x, y, x + tw * .5, y - tw * .3, x + tw, y], .45 * px, a * .55, z); }
+      for (const fr of f.fronds) {
+        stroke(fr.flatMap(q => q), .6 * px, a * .9, z);
+        const fp = new Path2D(); fr.slice(4).forEach((q, i) => i ? fp.lineTo(...q) : fp.moveTo(...q)); lineWash(fp, fogCol('#7f9e58', f.z), .45, .5 * f.s);
+        for (let i = 3; i < fr.length - 1; i++) {
+          const [x, y] = fr[i], dx = fr[i + 1][0] - fr[i - 1][0], dy = fr[i + 1][1] - fr[i - 1][1], d = Math.hypot(dx, dy) || 1, l = .32 * f.s * (1 - i / fr.length) + 1.5 * px;
+          for (const sg of [-1, 1]) stroke([x, y, x - dy / d * l * sg + dx / d * l * .35, y + dx / d * l * sg + dy / d * l * .35], .45 * px, a * .7, z);
+        }
+      }
+    }
+    /* ---- screw pines on stilt roots */
+    for (const pd of pans) {
+      const a = fogA(pd.z), z = pd.z;
+      for (let k = 0; k < 7; k++) { const h0 = (.5 + R() * 1) * pd.s, dx = (k / 6 - .5) * 2.2 * pd.s; stroke([pd.bx + dx * .15, pd.by - h0, pd.bx + dx * .6, pd.by - h0 * .3, pd.bx + dx, pd.by], .7 * px, a * .85, z); }
+      const Lp = [], Rp = [], tw = .25 * pd.s; for (let i = 0; i <= 12; i++) { const u = i / 12, x = lerp(pd.bx, pd.top[0], u), y = lerp(pd.by - pd.s, pd.top[1], u); Lp.push([x - tw / 2, y]); Rp.push([x + tw / 2, y]); }
+      cylinder(Lp, Rp, z, a, { rings: false });
+      for (const tf of pd.tufts) {
+        stroke([pd.top[0], pd.top[1], tf.tip[0], tf.tip[1]], Math.max(.6 * px, .1 * pd.s), a, z);
+        for (const l of tf.leaves) {
+          const q = []; for (let t = 0; t <= 1; t += .08) { const it = 1 - t; q.push(it * it * l[0] + 2 * it * t * l[2] + t * t * l[4], it * it * l[1] + 2 * it * t * l[3] + t * t * l[5]); }
+          stroke(q, .55 * px, a * .85, z); stroke(q.map((v, i) => i % 2 ? v + 1.4 * px : v), .45 * px, a * .5, z);
+          const lp = new Path2D(); lp.moveTo(l[0], l[1]); lp.quadraticCurveTo(l[2], l[3], l[4], l[5]); lineWash(lp, fogCol('#9aa95c', pd.z), .5, .09 * pd.s);
+        }
+      }
+    }
+    /* ---- big leaves in the right foreground */
+    for (const lf of bigLeaves) {
+      const { z, bx, by, sx, sy, tip, w, outline } = lf;
+      stroke([bx, by, sx, sy], .9 * px, .9, z, { noV: true });
+      const lp = polyPath(outline); wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, lp, '#7f9f58', .8, false); c.globalCompositeOperation = 'multiply'; });
+      stroke(outline, 1 * px, .9, z, { noV: true });
+      stroke([sx, sy, tip[0], tip[1]], .7 * px, .8, z, { noV: true });
+      for (let v = 1; v < 7; v++) { const t = v / 7, mx = lerp(sx, tip[0], t), my = lerp(sy, tip[1], t); for (const sg of [-1, 1]) { const dx = tip[0] - sx, dy = tip[1] - sy, d = Math.hypot(dx, dy); stroke([mx, my, mx - dy / d * w * .45 * sg + dx / d * w * .25, my + dx / d * w * .45 * sg + dy / d * w * .25], .5 * px, .6, z, { noV: true }); } }
+    }
+  }
+
+  /* ============================================ Plate III: spiny forest of the south
+     A sandy clearing at Berenty: Alluaudia stems behind, a tamarind on the left, morning
+     light from the left. Ring-tails and sifakas live their lives across the sand.        */
+  const SPx = { HZ: 560, VPX: 800, F: 600, EYE: 1.5 };
+  const Ps = (X, z) => [SPx.VPX + X * SPx.F / z, SPx.HZ + SPx.EYE * SPx.F / z];
+  const groundZs = y => y > SPx.HZ + .3 ? SPx.EYE * SPx.F / (y - SPx.HZ) : 4000;
+  const STEMS = (() => {
+    const R = rng(51), out = [];
+    for (let i = 0; i < 64; i++) {
+      const z = 26 + Math.pow(R(), .75) * 120, X = -70 + R() * 150, n = R() < .4 ? 3 + Math.floor(R() * 4) : 1;
+      for (let k = 0; k < n; k++) out.push({ X: X + (k - (n - 1) / 2) * .25, z, h: 4.5 + R() * 7.5, w: .2 + R() * .14, spread: n > 1 ? (k - (n - 1) / 2) * (.22 + R() * .15) : (R() - .5) * .1, seed: 900 + out.length });
+    }
+    return out;
+  })();
+  const CLING_STEMS = [{ X: 3.8, z: 13.5, h: 10.5, w: .42, spread: -.06, seed: 11, zig: 1 }, { X: 7.7, z: 14.4, h: 9.8, w: .4, spread: .07, seed: 12, zig: 1 }];
+  const PACHY = [{ X: -7.2, z: 19, h: 4.4 }, { X: 13, z: 27, h: 5 }];
+  const SHADOW_S = [.93, -.36];
+
+  function stemPath(st, Pfn, F0) {
+    // a slightly zigzag column, flaring out from its base and settling upright
+    const R2 = rng(st.seed), s = F0 / st.z, [bx, by] = Pfn(st.X, st.z), pts = [];
+    let x = bx, y = by, a = st.spread;
+    for (let h = 0; h <= st.h; h += .45) { pts.push([x, y]); a = a * .8 + (R2() - .5) * (st.zig ? .14 : .05); x += Math.sin(a) * .45 * s; y -= Math.cos(a) * .45 * s; }
+    const w = st.w * s, L = [], Rr = [];
+    pts.forEach((q, i) => { const ww = w / 2 * (1 - .55 * i / pts.length); L.push([q[0] - ww, q[1]]); Rr.push([q[0] + ww, q[1]]); });
+    return { s, pts, L, Rr, w };
+  }
+
+  function buildSpiny(E, pl) {
+    const { R, px, x0w, x1w, y0w, y1w, stroke, wash, tint, polyPath, lineWash, foliage, cylinder, skyWash, occlude, commit } = E;
+    const { HZ: H0, F: FF, EYE: EY } = SPx;
+    E.groundZ = groundZs;
+    const fogA = z => lerp(.95, .4, clamp((z - 8) / 150, 0, 1));
+    const fogCol = (col, z) => rgb(mix(col, [236, 224, 196], clamp((z - 10) / 160, 0, .75)));
+    const SUN = { x: 160, y: 120 };
+
+    /* ---- geometry */
+    const stems = [...STEMS, ...CLING_STEMS].map(st => ({ ...st, ...stemPath(st, Ps, FF) }));
+    const tam = (() => {
+      const X = 15.5, z = 19, s = FF / z, [bx, by] = Ps(X, z), W = 1.3 * s, top = by - 6.5 * s, L = [], Rt = [];
+      for (let i = 0; i <= 20; i++) { const u = i / 20, y = lerp(by, top, u), hw = W / 2 * (1 + .3 * Math.exp(-u * 12) - .2 * u), cx = bx - u * u * W * .8; L.push([cx - hw, y]); Rt.push([cx + hw, y]); }
+      const cl = [], R2 = rng(5);
+      for (let k = 0; k < 26; k++) { const u = (k + .5) / 26 * 2 - 1; cl.push([bx - W * .8 + u * 7.5 * s, top - 1.6 * s + (R2() - .4) * 3.2 * s * Math.sqrt(1 - u * u), (1.1 + R2() * .9) * s, (.8 + R2() * .5) * s]); }
+      cl.sort((a, b) => a[1] - b[1]);
+      return { z, s, bx, by, L, Rt, top, clumps: cl, poly: [...L.flatMap(q => q), ...[...Rt].reverse().flatMap(q => q)] };
+    })();
+    const pachy = PACHY.map(pc => {
+      const s = FF / pc.z, [bx, by] = Ps(pc.X, pc.z), L = [], Rt = [];
+      for (let i = 0; i <= 16; i++) { const u = i / 16, y = by - u * pc.h * s, hw = s * (.55 * (1 - u) + .16 * u) * (1 + .25 * Math.sin(u * 3.1)); L.push([bx - hw, y]); Rt.push([bx + hw, y]); }
+      return { ...pc, s, bx, by, L, Rt, top: [bx, by - pc.h * s] };
+    });
+    const euph = [];
+    for (let i = 0; i < 22; i++) {
+      const z = 11 + Math.pow(R(), 1.3) * 60, X = -40 + R() * 80; if (Math.abs(X - 5.5) < 4 && z < 20) continue;
+      const s = FF / z, [bx, by] = Ps(X, z), segs = [];
+      const grow = (x, y, a, l, d) => { const nx = x + Math.sin(a) * l, ny = y - Math.cos(a) * l; segs.push([x, y, nx, ny]); if (d < 4) for (const da of [-.35, .3]) grow(nx, ny, a * .6 + da + (R() - .5) * .2, l * .72, d + 1); };
+      for (let k = 0; k < 4; k++) grow(bx + (k - 1.5) * .15 * s, by, (k - 1.5) * .35, (.5 + R() * .3) * s, 0);
+      euph.push({ z, s, segs, bx, by });
+    }
+
+    /* ---- occlusion */
+    occlude(tam.z, zx => { zx.beginPath(); zx.moveTo(tam.poly[0], tam.poly[1]); for (let i = 2; i < tam.poly.length; i += 2) zx.lineTo(tam.poly[i], tam.poly[i + 1]); zx.fill(); for (const [cx, cy, rx, ry] of tam.clumps) { zx.beginPath(); zx.ellipse(cx, cy, rx, ry, 0, 0, 7); zx.fill(); } });
+    for (const st of stems) occlude(st.z, zx => { zx.beginPath(); st.L.forEach(q => zx.lineTo(...q)); for (let i = st.Rr.length - 1; i >= 0; i--) zx.lineTo(...st.Rr[i]); zx.fill(); });
+    for (const pc of pachy) occlude(pc.z, zx => { zx.beginPath(); pc.L.forEach(q => zx.lineTo(...q)); for (let i = pc.Rt.length - 1; i >= 0; i--) zx.lineTo(...pc.Rt[i]); zx.fill(); });
+    for (const e of euph) occlude(e.z, zx => { zx.lineWidth = .07 * e.s * (e.th || 1); for (const [a, b, c2, d] of e.segs) { zx.beginPath(); zx.moveTo(a, b); zx.lineTo(c2, d); zx.stroke(); } });
+    commit();
+
+    /* ---- sky */
+    const CL = [{ x: 1000, y: 220, w: 300, h: 70 }, { x: 1350, y: 330, w: 220, h: 50 }, { x: 640, y: 380, w: 180, h: 36 }];
+    const inC = (x, y) => CL.some(c => ((x - c.x) / (c.w / 2)) ** 2 + ((y - c.y) / (c.h / 2)) ** 2 < 1 && y < c.y + c.h * .25);
+    skyWash(c => {
+      const g = c.createLinearGradient(0, Math.min(y0w, 0), 0, H0); g.addColorStop(0, '#b4cfdc'); g.addColorStop(.6, '#e4e6d8'); g.addColorStop(1, '#f6e6c4');
+      c.globalAlpha = .38; c.fillStyle = g; c.fillRect(x0w - 60, y0w - 60, x1w - x0w + 120, H0 - y0w + 62); c.globalAlpha = 1;
+    });
+    for (let y = y0w - 4; y < H0 - 2;) {
+      const u = clamp((y - Math.max(y0w, 0)) / (H0 - Math.max(y0w, 0)), 0, 1), sp = lerp(3.2, 6.2, Math.pow(u, .8)) * px;
+      const pts = []; for (let x = x0w - 10; x <= x1w + 10; x += 6 * px) pts.push(x, y);
+      stroke(pts, .4 * px, lerp(.3, .14, u), 1e8, { keep: (x, yy) => !inC(x, yy) && vnoise(x * .01, yy * .05) > .25, step: 5 * px });
+      y += sp;
+    }
+    for (const c of CL) {
+      const top = []; for (let k = 0; k <= 30; k++) { const u = k / 15 - 1, x = c.x + u * c.w / 2; top.push(x, c.y - c.h / 2 * Math.sqrt(1 - u * u) * (.7 + .3 * Math.abs(Math.sin(u * 7 + c.x)))); }
+      stroke(top, .55 * px, .4);
+    }
+
+    /* ---- far thicket on the horizon */
     {
-      const u = ((time + 30) % 120) / 120, z = lerp(20, 190, u), [x, y] = P(ROADX + 1.2, z), s = F / z / 100, a = clamp((1 - u) * 6, 0, 1) * clamp(u * 12, 0, 1);
-      anim.cart = { x, y: y - 230 * s, a };
-      items.push({ z, draw: () => { c.save(); c.translate(x, y); c.globalAlpha *= a; c.scale(s, s); inked(c, col => drawCart(c, time, col), cartCol, kpx / s); c.restore(); } });
+      const top = [], poly = [x0w - 20, H0 + 1];
+      for (let x = x0w - 20; x <= x1w + 20; x += 2.5 * px) { const y = H0 - 3 - (fbm(x * .02, 1.7) * 10 + vnoise(x * .3, 2) * 4) * Math.min(1.3, px * 1.1); top.push(x, y); poly.push(x, y); }
+      poly.push(x1w + 20, H0 + 1);
+      const hp = polyPath(poly); wash(c => tint(c, hp, '#a7a48a', .55));
+      for (let i = 0; i < top.length; i += 2) if (i % 4 === 0) stroke([top[i], top[i + 1], top[i], H0], .5 * px, .45, 2000, { step: 3 * px });
+      stroke(top, .55 * px, .5, 2000);
     }
-    for (const wk of [{ off: 0, X: 3.4 }, { off: 9, X: 3.9 }]) {
-      const u = ((time + wk.off) % 90) / 90, z = lerp(150, 26, u), [x, y] = P(wk.X, z), s = F / z * 1.6 / 100, a = clamp(u * 10, 0, 1) * clamp((1 - u) * 10, 0, 1);
-      items.push({ z, draw: () => { c.save(); c.translate(x, y); c.globalAlpha *= a; c.scale(s, s); inked(c, col => drawWalker(c, time * 5 + wk.off, col), walkCol, kpx / s); c.restore(); } });
+
+    /* ---- sand */
+    wash(c => {
+      const g = c.createLinearGradient(0, H0, 0, y1w); g.addColorStop(0, '#e8cfa2'); g.addColorStop(.3, '#dcb184'); g.addColorStop(1, '#c98f62');
+      c.globalAlpha = .5; c.fillStyle = g; c.fillRect(x0w - 60, H0, x1w - x0w + 120, y1w - H0 + 60); c.globalAlpha = 1;
+    });
+    for (let y = H0 + 1.5 * px; y < y1w;) { const u = clamp((y - H0) / 340, 0, 1); stroke([x0w - 10, y, x1w + 10, y], .45 * px, lerp(.38, .3, u), 'g', { keep: (x, yy) => vnoise(x * .02, yy * .25) > .4, step: 4 * px }); y += lerp(2.4, 7.5, u) * px; }
+    // footprints, twigs and leaf litter
+    for (let i = 0; i < 520; i++) {
+      const z = 3.4 + Math.pow(R(), 1.5) * 70, X = -40 + R() * 80, [x, y] = Ps(X, z), s = FF / z, l = (.05 + R() * .12) * s;
+      if (l < .9 * px) continue;
+      if (R() < .5) stroke([x - l, y, x + l, y + l * .1], .45 * px, .45, 'g'); else stroke([x - l * .5, y, x, y - l * .4, x + l * .5, y], .45 * px, .45, 'g');
     }
-    for (const [X, z, sd] of [[-7, 19, 1], [-13.5, 27, 2]]) {
-      const [x, y] = P(X, z), s = F / z * .9 / 40;
-      items.push({ z, draw: () => { c.save(); c.translate(x, y); c.scale(s * (sd === 2 ? -1 : 1), s); inked(c, col => drawEgret(c, time + sd * 2, col, false), egretCol, kpx / s); c.restore(); } });
+    // shadows of the stems, falling right and toward us
+    for (const st of stems) {
+      if (st.z > 60) continue;
+      const pr = [-SHADOW_S[1], SHADOW_S[0]], Lm = st.h * .6, half = st.w / st.s / 2, quad = [];
+      for (const [sg, ext] of [[1, 0], [1, 1], [-1, 1], [-1, 0]]) quad.push(...Ps(st.X + pr[0] * half * sg + SHADOW_S[0] * Lm * ext, Math.max(2.6, st.z + pr[1] * half * sg + SHADOW_S[1] * Lm * ext)));
+      const sp = polyPath(quad); wash(c => tint(c, sp, '#a07f78', .3, false));
+      stroke([...Ps(st.X, st.z), ...Ps(st.X + SHADOW_S[0] * Lm, Math.max(2.6, st.z + SHADOW_S[1] * Lm))], .5 * px, .45, 'g', { step: 3 * px });
     }
-    for (let i = 0; i < 5; i++) {
-      const x = 1700 - ((time * 18 + i * 37) % 2300) + Math.abs(i - 2) * 14, y = 470 + i * 9 + Math.sin(time * .5 + i) * 6 - Math.abs(i - 2) * 8, s = .8;
-      items.push({ z: 3000, draw: () => { c.save(); c.translate(x, y); c.scale(-s, s); inked(c, col => drawEgret(c, time + i, col, true), egretCol, kpx / s); c.restore(); } });
+
+    /* ---- the tamarind, a gallery-forest tree at the edge of the clearing */
+    {
+      const tp = polyPath(tam.poly); wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, tp, '#7d6a58', .85, false); c.globalCompositeOperation = 'multiply'; });
+      cylinder(tam.L, tam.Rt, tam.z, .95, { lightRight: false, dense: true });
+      foliage(tam.clumps, tam.z, .9, '#6d8048');
     }
-    if (at >= 0 && CLING) {
-      const per = 13, ct = (at + 2) % per, [A, B] = CLING, spot = (t, h) => ({ X: t.X - t.D / 2 - .22, z: t.z, h }), a = spot(A, 3.6), b = spot(B, 4.8);
-      const leap = (p, q, u) => ({ X: lerp(p.X, q.X, u), z: lerp(p.z, q.z, u), h: lerp(p.h, q.h, u) + 2.4 * Math.sin(u * Math.PI) });
-      let pt = a, fl = 0;
-      if (ct >= 5 && ct < 6.1) { const u = smooth((ct - 5) / 1.1); pt = leap(a, b, u); fl = Math.sin(u * Math.PI); }
-      else if (ct >= 6.1 && ct < 11.9) pt = b;
-      else if (ct >= 11.9) { const u = smooth((ct - 11.9) / 1.1); pt = leap(b, a, u); fl = Math.sin(u * Math.PI); }
-      const x = VPX + pt.X * F / pt.z, y = HZ - (pt.h - EYE) * F / pt.z, s = F / pt.z * .011, bob = fl ? 0 : Math.sin(time * 1.3) * 1.5;
-      anim.clinger = { x, y: y - 100 * s };
-      items.push({ z: pt.z - .4, draw: () => { c.save(); c.translate(x, y + bob * s); c.rotate(-fl * .6); c.scale(s, s); inked(c, col => drawClinger(c, { fly: fl }, col), sifCol, kpx / s); c.restore(); } });
-    }
-    if (at >= 0) {
-      const lt = reduce ? 6 : at % LOOP, round = reduce ? 0 : Math.floor(at / LOOP) % 2;
-      {
-        const dir = round ? -1 : 1, speed = .55, z = 8.2;
-        for (const L of LEMURS) {
-          const tt = lt - .4 - L.off; if (tt < 0) continue;
-          const X = (dir > 0 ? -14 : 20) + dir * tt * speed; if (X < -16 || X > 22) continue;
-          const [x, y] = P(X, z), s = F / z * .0057 * L.k, hop = Math.sin(tt * .9 + L.seed * 2) > .93 ? Math.sin((tt * 6) % Math.PI) : 0;
-          const pose = { ph: tt * 7.5, hop, t: time, seed: L.seed };
-          if (!anim.lemur) anim.lemur = { x, y: y - 130 * s };
-          items.push({ z: z - L.k * .01, draw: () => { c.save(); c.translate(x, y - hop * 30 * s); c.scale(s * dir, s); inked(c, col => drawLemur(c, pose, col), lemCol, kpx / s); c.restore(); } });
+    /* ---- Alluaudia: spiny grey-green columns, often in clusters from one base */
+    for (const st of stems) {
+      const a = fogA(st.z), z = st.z, sp = polyPath([...st.L.flatMap(q => q), ...[...st.Rr].reverse().flatMap(q => q)]);
+      wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, sp, fogCol('#a9ae8f', st.z), .8, false); c.globalCompositeOperation = 'multiply'; });
+      cylinder(st.L, st.Rr, z, a, { lightRight: false, rings: false });
+      const tick = Math.max(2.2 * px, .16 * st.s), tl = Math.max(1.4 * px, .13 * st.s);
+      for (let i = 1; i < st.pts.length; i++) {
+        const [x0, y0] = st.pts[i - 1], [x1, y1] = st.pts[i], segL = Math.hypot(x1 - x0, y1 - y0);
+        for (let d = 0; d < segL; d += tick) {
+          const t = d / segL, y = lerp(y0, y1, t), xl = lerp(st.L[i - 1][0], st.L[i][0], t), xr = lerp(st.Rr[i - 1][0], st.Rr[i][0], t);
+          stroke([xl, y, xl - tl, y - tl * .6], .45 * px, a * .7, z); stroke([xr, y + tick * .5, xr + tl, y + tick * .5 - tl * .6], .45 * px, a * .7, z);
         }
       }
-      {
-        const dir = round ? 1 : -1, T = .64, hopM = 1.7, start = 9;
-        for (const Sf of SIFAKAS) {
-          const tt = lt - start - Sf.off; if (tt < 0) continue;
-          const k = Math.floor(tt / T), fph = (tt % T) / T, airU = clamp((fph - .16) / .7, 0, 1), a = Math.sin(airU * Math.PI);
-          const X = (dir < 0 ? 22 : -16) + dir * hopM * (k + smooth(airU)); if (X < -18 || X > 24) continue;
-          const crouch = fph < .16 ? Math.sin(fph / .16 * Math.PI) : fph > .86 ? Math.sin((fph - .86) / .14 * Math.PI) * .7 : 0;
-          const [x, y] = P(X, Sf.z), s = F / Sf.z * .0098 * Sf.k, lift = a * .55 * F / Sf.z, pose = { dir, air: a, crouch, wave: time * 6 + Sf.off * 5 };
-          if (Sf.off === 0) anim.sifaka = { x, y: y - lift - 120 * s };
-          items.push({ z: Sf.z, draw: () => { c.save(); c.translate(x, y - lift); c.scale(s, s); inked(c, col => drawSifaka(c, pose, col), sifCol, kpx / s); c.restore(); } });
-        }
-      }
+      // little rounded leaves near the tips
+      const lp = new Path2D(); for (let i = Math.floor(st.pts.length * .35); i < st.pts.length; i++) { const [x, y] = st.pts[i]; const r = Math.max(1 * px, .07 * st.s); for (const sg of [-1, 1]) { lp.moveTo(x + sg * st.w * .7 + r, y); lp.arc(x + sg * st.w * .7, y, r, 0, 7); } }
+      wash(c => tint(c, lp, '#7f9a4f', .6, false));
+    }
+    /* ---- Pachypodium: bottle trunks bristling with spines, a tuft of leaves on top */
+    for (const pc of pachy) {
+      const a = fogA(pc.z), z = pc.z, pp = polyPath([...pc.L.flatMap(q => q), ...[...pc.Rt].reverse().flatMap(q => q)]);
+      wash(c => { c.globalCompositeOperation = 'source-over'; tint(c, pp, '#c3b9a2', .85, false); c.globalCompositeOperation = 'multiply'; });
+      cylinder(pc.L, pc.Rt, z, a, { lightRight: false, rings: false });
+      for (let k = 0; k < 160; k++) { const i = Math.floor(R() * (pc.L.length - 1)), t = R(), x = lerp(pc.L[i][0], pc.Rt[i][0], t), y = pc.L[i][1], l = .08 * pc.s; stroke([x, y, x + (t - .5) * l * 2, y - l], .4 * px, a * .55, z); }
+      for (let k = 0; k < 22; k++) { const ang = -Math.PI / 2 + (k / 21 - .5) * 2.6, l = (.6 + R() * .4) * pc.s, [tx, ty] = pc.top; stroke([tx, ty, tx + Math.cos(ang) * l * .5, ty + Math.sin(ang) * l * .5 - l * .15, tx + Math.cos(ang) * l, ty + Math.sin(ang) * l + l * .2], .5 * px, a * .8, z - .1); const q = new Path2D(); q.moveTo(tx, ty); q.lineTo(tx + Math.cos(ang) * l, ty + Math.sin(ang) * l); lineWash(q, '#8aa055', .5, .06 * pc.s); }
+    }
+    /* ---- Euphorbia: thickets of green pencil stems */
+    for (const e of euph) {
+      const a = fogA(e.z), path = new Path2D();
+      for (const [x0, y0, x1, y1] of e.segs) { stroke([x0, y0, x1, y1], Math.max(.5 * px, .05 * e.s * (e.th || 1)), a * .85, e.z, { step: 2 * px }); path.moveTo(x0, y0); path.lineTo(x1, y1); }
+      lineWash(path, fogCol('#88a05a', e.z), .55, .09 * e.s * (e.th || 1));
+    }
+  }
+
+  /* ============================================================ the lemurs
+     Ring-tails: a lateral-sequence walk with inverse-kinematic legs, a body that rises and
+     falls with each footfall, and a tail that is a springy chain with real inertia. They
+     stop, sniff, look about. One sits facing the sun. Sifakas: sideways leaps with a crouch
+     before take-off, legs swung through in the air and a soft landing, in bouts with pauses;
+     one clings to a stem, pushes off backwards, twists in the air and lands feet first.   */
+  const RT_M = 100 / .45;   // local units per metre for a ring-tail
+  const lemCol = { back: '#b9ada3', belly: '#f2eadb', white: '#f4ecdc', black: INKS, face: '#f2eadb', leg: '#ab9f96', legFar: '#8d827a', ear: '#9a8f87' };
+  const sifCol = { fur: '#f3ead9', face: INKS, cap: '#9a6a48', dark: INKS };
+
+  // rest shape of the tail in body coordinates: up and back, the tip hooked forward
+  const TAIL_REST = (() => {
+    const ctrl = [[0, 0], [-10, -9], [-17, -28], [-18, -52], [-13, -76], [-3, -93], [11, -99], [21, -92]], out = [];
+    const len = []; let tot = 0; for (let i = 1; i < ctrl.length; i++) { tot += Math.hypot(ctrl[i][0] - ctrl[i - 1][0], ctrl[i][1] - ctrl[i - 1][1]); len.push(tot); }
+    for (let k = 0; k < 16; k++) { const s = k / 15 * tot; let i = 0; while (i < len.length - 1 && len[i] < s) i++; const s0 = i ? len[i - 1] : 0, t = (s - s0) / (len[i] - s0); out.push([lerp(ctrl[i][0], ctrl[i + 1][0], t), lerp(ctrl[i][1], ctrl[i + 1][1], t)]); }
+    return { pts: out, seg: tot / 15 };
+  })();
+
+  const troop = [];
+  function resetTroop(dir) {
+    troop.length = 0;
+    for (let i = 0; i < 4; i++) troop.push({ i, dir, X: dir > 0 ? -11 - i * 1.3 : 15 + i * 1.3, z: 6.6 + (i % 2) * .6, k: i === 3 ? .74 : 1, ph: i * .31, speed: 0, mode: 'walk', modeT: 1 + i * .7 + Math.random() * 2, head: 0, look: 0, tail: null, seed: i * 3 + 1 });
+  }
+  resetTroop(1);
+  const sunbather = { X: -3, z: 5.4, breath: 0 };
+  const dancers = [0, 1].map(i => ({ i, X: 22 + i * 1.6, z: 11.6 + i * .6, k: i ? .9 : 1, dir: -1, mode: 'pause', t: 0, pauseT: 2 + i * .8, hops: 0, X0: 0 }));
+  const clinger = { on: 0, mode: 'cling', t: 0, dur: 4 };
+
+  function lemurBody(L) {
+    const m = clamp(L.speed / .55, 0, 1), bob = -Math.cos(L.ph * Math.PI * 4) * 1.3 * m;
+    return { m, H: [-22, -31 + bob], S: [20, -31 + bob * .7], bob };
+  }
+  function tailStep(L) {
+    const off = L.X * RT_M * L.dir, b = lemurBody(L), root = [b.H[0] - 11, b.H[1] - 3];
+    const sway = Math.sin(time * 1.3 + L.seed) * .07 + Math.sin(L.ph * Math.PI * 2) * .06 * b.m;
+    const rest = TAIL_REST.pts.map(([x, y]) => [root[0] + x * Math.cos(sway) - y * Math.sin(sway) + off, root[1] + x * Math.sin(sway) + y * Math.cos(sway)]);
+    if (!L.tail) L.tail = rest.map(([x, y]) => ({ x, y, ox: x, oy: y }));
+    const T = L.tail, n = T.length;
+    T[0].x = T[0].ox = rest[0][0]; T[0].y = T[0].oy = rest[0][1];
+    for (let i = 1; i < n; i++) {
+      const q = T[i], vx = (q.x - q.ox) * .9, vy = (q.y - q.oy) * .9; q.ox = q.x; q.oy = q.y; q.x += vx; q.y += vy + .12;
+      const k = lerp(.3, .045, i / (n - 1)); q.x += (rest[i][0] - q.x) * k; q.y += (rest[i][1] - q.y) * k;
+    }
+    for (let it = 0; it < 4; it++) for (let i = 1; i < n; i++) {
+      const a = T[i - 1], b2 = T[i], dx = b2.x - a.x, dy = b2.y - a.y, d = Math.hypot(dx, dy) || 1, f = (d - TAIL_REST.seg) / d;
+      if (i > 1) { a.x += dx * f * .5; a.y += dy * f * .5; b2.x -= dx * f * .5; b2.y -= dy * f * .5; } else { b2.x -= dx * f; b2.y -= dy * f; }
+    }
+  }
+  function lemurStep(L, dt, ahead) {
+    L.modeT -= dt;
+    if (L.modeT <= 0) {
+      if (L.mode === 'walk') { L.mode = Math.random() < .5 ? 'sniff' : 'look'; L.modeT = .9 + Math.random() * 1.8; }
+      else { L.mode = 'walk'; L.modeT = 2.5 + Math.random() * 3.5; }
+    }
+    let target = L.mode === 'walk' ? .55 : 0;
+    if (ahead && (ahead.X - L.X) * L.dir < 1.1) target = Math.min(target, ahead.speed * .9);
+    L.speed += (target - L.speed) * Math.min(1, dt * 2.6);
+    L.X += L.speed * dt * L.dir;
+    L.ph = (L.ph + L.speed * dt / .3) % 1;
+    const hT = L.mode === 'sniff' ? .55 : L.mode === 'look' ? -.22 : .04 * Math.sin(L.ph * Math.PI * 4);
+    L.head += (hT - L.head) * Math.min(1, dt * 5);
+    L.look = L.mode === 'look' ? Math.sin(time * 1.7 + L.seed) : 0;
+    tailStep(L);
+  }
+  function drawRingtail(c, L, col) {
+    const { m, H, S: Sh } = lemurBody(L), stride = 34, duty = .62, lift = 8;
+    const foot = (bx, off) => {
+      let p = ((L.ph - off) % 1 + 1) % 1, gx, gy;
+      if (p < duty) { gx = bx + stride / 2 - p / duty * stride; gy = 0; } else { const u = (p - duty) / (1 - duty); gx = bx - stride / 2 + smooth(u) * stride; gy = -Math.sin(u * Math.PI) * lift; }
+      return [lerp(bx + (off < .4 ? 3 : -3), gx, m), gy * m];
+    };
+    const hind = (f, far) => {
+      const ank = [f[0] - 3, f[1] - 7], [kx, ky, ax, ay] = ik(H[0], H[1], ank[0], ank[1], 18, 18, -1);
+      c.strokeStyle = far ? col.legFar : col.leg; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.lineWidth = 8.5; c.beginPath(); c.moveTo(...H); c.lineTo(kx, ky); c.stroke();
+      c.lineWidth = 5.5; c.beginPath(); c.moveTo(kx, ky); c.lineTo(ax, ay); c.lineTo(f[0] + 7, f[1]); c.stroke();
+      c.fillStyle = col.black; c.beginPath(); c.ellipse(f[0] + 6, f[1] - .5, 4.5, 2, 0, 0, 7); c.fill();
+    };
+    const fore = (f, far) => {
+      const wr = [f[0], f[1] - 3], [kx, ky, ax, ay] = ik(Sh[0], Sh[1], wr[0], wr[1], 15, 15, 1);
+      c.strokeStyle = far ? col.legFar : col.leg; c.lineWidth = 6.5; c.beginPath(); c.moveTo(...Sh); c.lineTo(kx, ky); c.lineTo(ax, ay); c.stroke();
+      c.fillStyle = col.black; c.beginPath(); c.ellipse(f[0] + 3, f[1] - .5, 3.6, 1.8, 0, 0, 7); c.fill();
+    };
+    // tail first, from the springy chain
+    if (L.tail) {
+      const off = L.X * RT_M * L.dir, tp = new Path2D(); L.tail.forEach((q, i) => i ? tp.lineTo(q.x - off, q.y) : tp.moveTo(q.x - off, q.y));
+      c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 10.5; c.strokeStyle = col.black; c.stroke(tp);
+      if (!col.rimPass) { c.lineCap = 'butt'; c.setLineDash([6.4, 6.4]); c.strokeStyle = col.white; c.stroke(tp); c.setLineDash([]); const e = L.tail[L.tail.length - 1]; c.fillStyle = col.black; c.beginPath(); c.arc(e.x - off, e.y, 5.3, 0, 7); c.fill(); }
+    }
+    hind(foot(-22, .5), true); fore(foot(20, .75), true);
+    // body: the back rises over the hips, the belly hangs a little
+    c.fillStyle = col.back; c.beginPath();
+    c.moveTo(H[0] - 12, H[1] + 1); c.bezierCurveTo(H[0] - 13, H[1] - 13, Sh[0] - 12, Sh[1] - 17, Sh[0] + 6, Sh[1] - 9);
+    c.bezierCurveTo(Sh[0] + 13, Sh[1] - 3, Sh[0] + 11, Sh[1] + 9, Sh[0], Sh[1] + 9);
+    c.bezierCurveTo(Sh[0] - 14, Sh[1] + 12, H[0] + 6, H[1] + 11, H[0] - 7, H[1] + 8); c.closePath(); c.fill();
+    if (!col.rimPass) {
+      c.fillStyle = col.belly; c.beginPath(); c.ellipse((H[0] + Sh[0]) / 2 + 2, Sh[1] + 7, 19, 4, 0, 0, 7); c.fill();
+      c.strokeStyle = rgb(INK, .4); c.lineWidth = .9; for (let x = H[0] - 4; x < Sh[0] + 2; x += 4) { c.beginPath(); c.moveTo(x, Sh[1] - 2); c.lineTo(x + 2, Sh[1] + 4); c.stroke(); }
+    }
+    hind(foot(-22, 0), false); fore(foot(20, .25), false);
+    // head on the neck, tilting down to sniff, up to look about
+    const N = [Sh[0] + 8, Sh[1] - 6];
+    c.save(); c.translate(...N); c.rotate(L.head);
+    c.fillStyle = col.rimPass ? col.back : col.face; c.beginPath(); c.arc(12, -3, 8.6, 0, 7); c.moveTo(16, -9); c.lineTo(28, 0); c.lineTo(17, 5); c.fill();
+    c.fillStyle = col.ear; c.beginPath(); c.moveTo(5, -9); c.lineTo(6 + L.look * 1.5, -19); c.lineTo(12, -11); c.fill();
+    if (!col.rimPass) {
+      c.fillStyle = col.back; c.beginPath(); c.ellipse(9, -9, 7, 4, -.3, Math.PI, 0); c.fill();
+      c.fillStyle = col.black; c.beginPath(); c.moveTo(13, -6); c.lineTo(20, -3); c.lineTo(14, 0); c.fill();
+      c.beginPath(); c.arc(27.5, 0, 2.2, 0, 7); c.fill();
+      c.fillStyle = '#e8a23c'; c.beginPath(); c.arc(16 + L.look, -3, 1.6, 0, 7); c.fill();
+    }
+    c.restore();
+  }
+  // sitting square to the sun, arms resting on the knees, white belly to the light
+  function drawSunbather(c, t, col) {
+    const br = 1 + Math.sin(t * 1.4) * .02, tilt = Math.sin(t * .35) * .08;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const tail = new Path2D(); tail.moveTo(6, -10); tail.bezierCurveTo(30, -4, 46, 6, 70, 4); tail.bezierCurveTo(90, 2, 100, -6, 104, -14);
+    c.lineWidth = 10; c.strokeStyle = col.black; c.stroke(tail);
+    if (!col.rimPass) { c.lineCap = 'butt'; c.setLineDash([6.4, 6.4]); c.strokeStyle = col.white; c.stroke(tail); c.setLineDash([]); c.lineCap = 'round'; }
+    for (const sg of [-1, 1]) { c.strokeStyle = col.leg; c.lineWidth = 9; c.beginPath(); c.moveTo(sg * 9, -12); c.lineTo(sg * 21, -28); c.lineTo(sg * 16, -2); c.stroke(); c.fillStyle = col.black; c.beginPath(); c.ellipse(sg * 17, -1, 5, 2.2, 0, 0, 7); c.fill(); }
+    c.save(); c.translate(0, -14); c.scale(1, br); c.translate(0, 14);
+    c.fillStyle = col.back; c.beginPath(); c.ellipse(0, -44, 15, 25, 0, 0, 7); c.fill();
+    if (!col.rimPass) { c.fillStyle = col.belly; c.beginPath(); c.ellipse(0, -42, 10, 19, 0, 0, 7); c.fill(); }
+    c.restore();
+    for (const sg of [-1, 1]) { c.strokeStyle = col.leg; c.lineWidth = 6; c.beginPath(); c.moveTo(sg * 12, -60); c.lineTo(sg * 27, -46); c.lineTo(sg * 21, -30); c.stroke(); c.fillStyle = col.black; c.beginPath(); c.arc(sg * 21, -29, 3, 0, 7); c.fill(); }
+    c.save(); c.translate(0, -70); c.rotate(tilt);
+    c.fillStyle = col.rimPass ? col.back : col.face; c.beginPath(); c.arc(0, -10, 10.5, 0, 7); c.fill();
+    c.fillStyle = col.ear; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(sg * 6, -17); c.lineTo(sg * 12, -28); c.lineTo(sg * 12, -15); c.fill(); }
+    if (!col.rimPass) {
+      c.fillStyle = col.back; c.beginPath(); c.ellipse(0, -18, 8, 4, 0, Math.PI, 0); c.fill();
+      c.fillStyle = col.black; for (const sg of [-1, 1]) { c.beginPath(); c.ellipse(sg * 4.2, -10, 3.4, 4.4, sg * .3, 0, 7); c.fill(); }
+      c.beginPath(); c.moveTo(-2.5, -3); c.lineTo(2.5, -3); c.lineTo(0, 1); c.fill();
+      // eyes half shut in the sun
+      c.strokeStyle = '#e8a23c'; c.lineWidth = 1.3; for (const sg of [-1, 1]) { c.beginPath(); c.moveTo(sg * 4.2 - 1.6, -10); c.lineTo(sg * 4.2 + 1.6, -10); c.stroke(); }
+    }
+    c.restore();
+  }
+  // sifaka, front view: pose.cr crouch (negative is full extension), pose.air, pose.dir, pose.arms, pose.turn
+  function drawSifaka(c, P0, col) {
+    const d = P0.dir, a = P0.air, cr = P0.cr, w = P0.wave, ar = P0.arms;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = col.fur; c.lineWidth = 7.5;
+    c.beginPath(); c.moveTo(-d * 4, -42 + cr * 5); c.bezierCurveTo(-d * 20, -32, -d * 40, -22 - a * 22, -d * (30 + a * 10), -6 - a * 46); c.stroke();
+    for (const side of [-1, 1]) {
+      const hip = [side * 8, -44 + cr * 6];
+      const knee = [lerp(side * (22 + cr * 4), d * 22 + side * 6, a), lerp(-22 + cr * 9, -38, a)];
+      const foot = [lerp(side * 14, d * 36 + side * 4, a), lerp(0, -22, a)];
+      c.strokeStyle = col.fur; c.lineWidth = 12; c.beginPath(); c.moveTo(...hip); c.lineTo(...knee); c.stroke();
+      c.lineWidth = 6.5; c.beginPath(); c.moveTo(...knee); c.lineTo(...foot); c.stroke();
+      c.fillStyle = col.dark; c.beginPath(); c.ellipse(foot[0] + side * 2, foot[1], 5, 2.6, 0, 0, 7); c.fill();
+    }
+    c.save(); c.translate(0, -44); c.rotate(-d * .18 * a); c.translate(0, 44);
+    c.fillStyle = col.fur; c.beginPath(); c.ellipse(0, -63 + cr * 6, 15, 23, 0, 0, 7); c.fill();
+    if (!col.rimPass) { c.strokeStyle = rgb(INK, .5); c.lineWidth = 1; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(5 + k * 2, -78 + cr * 6); c.quadraticCurveTo(12 + k, -63 + cr * 6, 5 + k * 2, -46 + cr * 6); c.stroke(); } }
+    for (const side of [-1, 1]) {
+      const lift = ar + (side === d ? .25 : 0) * a, wv = Math.sin(w + side * 1.7) * 3 * a;
+      const sh = [side * 12, -77 + cr * 6], el = [side * (20 + lift * 8), lerp(-70, -88, lift) + cr * 4 + wv], hd = [side * (18 + lift * 10), lerp(-58, -108, lift) + cr * 3 + wv];
+      c.strokeStyle = col.fur; c.lineWidth = 6.5; c.beginPath(); c.moveTo(...sh); c.lineTo(...el); c.lineTo(...hd); c.stroke();
+      c.fillStyle = col.dark; c.beginPath(); c.arc(hd[0], hd[1] - 2, 3.2, 0, 7); c.fill();
+    }
+    c.restore();
+    // the head stays steadier than the body, and turns to look
+    const hx = P0.turn * 3, hy = -94 + cr * 4;
+    c.fillStyle = col.fur; c.beginPath(); c.arc(hx * .4, hy, 12, 0, 7); c.fill();
+    if (!col.rimPass) {
+      c.fillStyle = col.cap; c.beginPath(); c.ellipse(hx * .4, hy - 8, 9.5, 5, 0, Math.PI, 0); c.fill();
+      c.fillStyle = col.face; c.beginPath(); c.ellipse(hx, hy + 3, 6.4, 8, 0, 0, 7); c.fill();
+      c.fillStyle = '#e8a640'; for (const s2 of [-1, 1]) { c.beginPath(); c.arc(hx + s2 * 3, hy + .5, 1.5, 0, 7); c.fill(); }
+    }
+  }
+  // sifaka on a stem that is on its right (side view). pose.cr crouch, pose.fly 0..1 legs out
+  function drawClinger(c, P0, col) {
+    const f = P0.fly, cr = P0.cr; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = col.fur; c.lineWidth = 7;
+    c.beginPath(); c.moveTo(-2, -34 + cr * 6); c.bezierCurveTo(-10, -12, lerp(-4, -30, f), lerp(6, -20, f), lerp(-14, -48, f), lerp(24, -30, f)); c.stroke();
+    for (const k of [0, 1]) {
+      const o = k * 5, hip = [0, -32 + cr * 8], knee = [lerp(-12 + o - cr * 6, -24, f), lerp(-20 + o + cr * 4, -40 + o, f)], foot = [lerp(10, -44 + o, f), lerp(-4 + o * .6, -34 + o, f)];
+      c.strokeStyle = col.fur; c.lineWidth = 11; c.beginPath(); c.moveTo(...hip); c.lineTo(...knee); c.stroke();
+      c.lineWidth = 6; c.beginPath(); c.moveTo(...knee); c.lineTo(...foot); c.stroke();
+      c.fillStyle = col.dark; c.beginPath(); c.ellipse(foot[0] + 2, foot[1], 3.5, 2.4, 0, 0, 7); c.fill();
+    }
+    c.fillStyle = col.fur; c.beginPath(); c.ellipse(2 - cr * 2, -56 + cr * 7, 11.5, 23, lerp(.08, .5, f), 0, 7); c.fill();
+    if (!col.rimPass) { c.strokeStyle = rgb(INK, .5); c.lineWidth = 1; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-6 + k * 2, -72 + cr * 7); c.quadraticCurveTo(-10 + k, -56 + cr * 7, -6 + k * 2, -40 + cr * 7); c.stroke(); } }
+    for (const k of [0, 1]) {
+      const sh = [6, -72 + k * 3 + cr * 7], el = [lerp(16, 22, f), lerp(-82 + k * 4, -86, f) + cr * 5], hd = [lerp(13 + k * 2, 34, f), lerp(-96 + k * 6, -92 + k * 8, f) + cr * 3];
+      c.strokeStyle = col.fur; c.lineWidth = 6; c.beginPath(); c.moveTo(...sh); c.lineTo(...el); c.lineTo(...hd); c.stroke();
+      c.fillStyle = col.dark; c.beginPath(); c.arc(hd[0], hd[1], 3, 0, 7); c.fill();
+    }
+    const hy = -86 + cr * 6;
+    c.fillStyle = col.fur; c.beginPath(); c.arc(-2, hy, 10.5, 0, 7); c.fill();
+    if (!col.rimPass) {
+      c.fillStyle = col.cap; c.beginPath(); c.ellipse(-2, hy - 7, 8.5, 4.5, 0, Math.PI, 0); c.fill();
+      c.fillStyle = col.face; c.beginPath(); c.ellipse(-3 + P0.turn * 2, hy + 2, 5.6, 7, 0, 0, 7); c.fill();
+      c.fillStyle = '#e8a640'; for (const s2 of [-2.6, 2.2]) { c.beginPath(); c.arc(-3 + P0.turn * 2 + s2, hy, 1.3, 0, 7); c.fill(); }
+    }
+  }
+
+  const HOP = .7, HOP_M = 1.55;
+  function dancerStep(D, dt) {
+    D.t += dt;
+    if (D.mode === 'pause') {
+      if (D.t > D.pauseT) { D.mode = 'hop'; D.t = 0; D.hops = 3 + Math.floor(Math.random() * 4); D.X0 = D.X; }
+    } else {
+      const u = D.t / HOP, airU = clamp((u - .26) / .58, 0, 1);
+      D.X = D.X0 + D.dir * HOP_M * smooth(airU);
+      if (u >= 1) { D.X0 = D.X; D.t = 0; if (--D.hops <= 0) { D.mode = 'pause'; D.pauseT = 1.2 + Math.random() * 1.8; } }
+    }
+    if ((D.dir < 0 && D.X < -22) || (D.dir > 0 && D.X > 24)) { D.dir *= -1; D.mode = 'pause'; D.t = 0; D.pauseT = 4 + D.i; }
+  }
+  function dancerPose(D) {
+    if (D.mode === 'pause') return { dir: D.dir, air: 0, cr: 0, arms: .25 + .05 * Math.sin(time * 1.1 + D.i), wave: 0, turn: Math.sin(time * .9 + D.i * 2), lift: 0 };
+    const u = D.t / HOP; let cr = 0, air = 0;
+    if (u < .2) cr = smooth(u / .2); else if (u < .26) cr = lerp(1, -.5, (u - .2) / .06); else if (u < .84) { const v = (u - .26) / .58; air = Math.sin(v * Math.PI); cr = -.5 * (1 - v); } else cr = Math.sin((u - .84) / .16 * Math.PI) * .8;
+    const airU = clamp((u - .26) / .58, 0, 1);
+    return { dir: D.dir, air, cr, arms: lerp(.55, 1, air), wave: time * 7 + D.i * 3, turn: 0, lift: Math.sin(airU * Math.PI) * .55 };
+  }
+  // leaping between the two stems: cling, crouch, push off backwards, twist, land feet first
+  function clingerStep(dt) {
+    const C = clinger; C.t += dt;
+    if (C.mode === 'cling' && C.t > C.dur) { C.mode = 'crouch'; C.t = 0; }
+    else if (C.mode === 'crouch' && C.t > .38) { C.mode = 'fly'; C.t = 0; }
+    else if (C.mode === 'fly' && C.t > .72) { C.mode = 'land'; C.t = 0; C.on = 1 - C.on; }
+    else if (C.mode === 'land' && C.t > .3) { C.mode = 'cling'; C.t = 0; C.dur = 3.5 + Math.random() * 4; }
+  }
+  function clingerPose() {
+    const C = clinger, A = CLING_STEMS[0], B = CLING_STEMS[1];
+    // on stem A it sits on A's right side, facing A; on B, on B's left side, facing B
+    const spot = (st, on) => ({ X: st.X + (on === 0 ? 1 : -1) * (st.w / 2 + .1), z: st.z, h: on === 0 ? 3.3 : 4.1, side: on === 0 ? -1 : 1 });
+    const from = spot(C.on === 0 ? A : B, C.on), to = spot(C.on === 0 ? B : A, 1 - C.on);
+    if (C.mode === 'fly') {
+      const u = smooth(C.t / .72);
+      return { X: lerp(from.X, to.X, u), z: lerp(from.z, to.z, u), h: lerp(from.h, to.h, u) + 1.6 * Math.sin(u * Math.PI), sx: from.side * Math.cos(u * Math.PI), fly: Math.sin(u * Math.PI), cr: 0, rot: -from.side * .5 * Math.sin(u * Math.PI), turn: 0 };
+    }
+    const cr = C.mode === 'crouch' ? smooth(C.t / .38) : C.mode === 'land' ? Math.sin(C.t / .3 * Math.PI) * .8 : 0;
+    return { ...from, sx: from.side, fly: 0, cr, rot: 0, turn: C.mode === 'cling' ? Math.sin(time * .7) : 0 };
+  }
+
+  let spinyAt = -1;
+  function stepSpiny(p, dt) {
+    if (p.state !== 'live' && !(p.state === 'reveal' && p.revealP > .5)) return;
+    if (spinyAt < 0) spinyAt = time;
+    troop.forEach((L, i) => lemurStep(L, dt, i ? troop[i - 1] : null));
+    if (troop.every(L => (L.dir > 0 && L.X > 16) || (L.dir < 0 && L.X < -13))) resetTroop(-troop[0].dir);
+    dancers.forEach(D => dancerStep(D, dt));
+    clingerStep(dt);
+  }
+  function animateSpiny(p, c) {
+    if (p.state !== 'live' && !(p.state === 'reveal' && p.revealP > .5)) return;
+    const a0 = p.state === 'live' ? 1 : clamp((p.revealP - .5) * 3, 0, 1), kpx = 1 / S(p), items = [];
+    p.anim = {};
+    for (const L of troop) {
+      const [x, y] = Ps(L.X, L.z), s = SPx.F / L.z * .0045 * 1.15 * L.k;
+      if (!p.anim.lemur && L.i === 0) p.anim.lemur = { x, y: y - 120 * s };
+      items.push({ z: L.z, draw: () => { c.save(); c.translate(x, y); c.globalAlpha = a0; c.scale(s * L.dir, s); inked(c, col => drawRingtail(c, L, col), lemCol, kpx / s); c.restore(); } });
+    }
+    {
+      const [x, y] = Ps(sunbather.X, sunbather.z), s = SPx.F / sunbather.z * .0045 * 1.15;
+      items.push({ z: sunbather.z, draw: () => { c.save(); c.translate(x, y); c.globalAlpha = a0; c.scale(s, s); inked(c, col => drawSunbather(c, time, col), lemCol, kpx / s); c.restore(); } });
+    }
+    for (const D of dancers) {
+      const P0 = dancerPose(D), [x, y] = Ps(D.X, D.z), s = SPx.F / D.z * .0095 * D.k, lift = P0.lift * SPx.F / D.z;
+      if (!p.anim.sifaka && D.i === 0) p.anim.sifaka = { x, y: y - lift - 125 * s };
+      items.push({ z: D.z, draw: () => { c.save(); c.translate(x, y - lift); c.globalAlpha = a0; c.scale(s, s); inked(c, col => drawSifaka(c, P0, col), sifCol, kpx / s); c.restore(); } });
+    }
+    {
+      const P0 = clingerPose(), x = SPx.VPX + P0.X * SPx.F / P0.z, y = SPx.HZ - (P0.h - SPx.EYE) * SPx.F / P0.z, s = SPx.F / P0.z * .0105;
+      p.anim.clinger = { x, y: y - 100 * s };
+      items.push({ z: P0.z - .3, draw: () => { c.save(); c.translate(x, y); c.rotate(P0.rot); c.globalAlpha = a0; c.scale(s * (Math.abs(P0.sx) < .02 ? .02 : P0.sx), s); inked(c, col => drawClinger(c, P0, col), sifCol, kpx / s); c.restore(); } });
     }
     items.sort((a, b) => b.z - a.z).forEach(i => i.draw());
   }
-
+  function labelsSpiny(p, c) {
+    if (p.state !== 'live' || !p.anim) return;
+    const la = clamp((time - p.liveAt - .6) * 1.2, 0, 1), fade = x => clamp(Math.min(x - 60, p.vw - x - 60) / 120, 0, 1);
+    if (p.anim.lemur) { const [x, y] = worldToScreen(p, p.anim.lemur.x, p.anim.lemur.y); label(c, x, y, x > p.vw * .6 ? -1 : 1, 'Lemur catta', 'The most terrestrial of the lemurs', la * fade(x), 46); }
+    if (p.vw < 760) return;
+    if (p.anim.sifaka) { const [x, y] = worldToScreen(p, p.anim.sifaka.x, p.anim.sifaka.y); label(c, x, y, x > p.vw * .6 ? -1 : 1, 'Propithecus verreauxi', 'Crosses open ground in sideways leaps', la * fade(x), 40); }
+    { const st = CLING_STEMS[1], [x0, y0] = Ps(st.X, st.z), [x, y] = worldToScreen(p, x0 + 12, y0 - st.h * SPx.F / st.z * .78); label(c, x, y, 1, 'Alluaudia procera', 'A spiny stem found only in southern Madagascar', la, 0); }
+  }
   /* ===================================================== the chameleon */
   const TN = 20;
   const tongue = { state: 'in', P: [], O: [], rest: 0, goal: 0, stiff: .6, fly: null, hold: 0, onDone: null, timer: 0, clubS: 1, clubV: 0, waveA: 0, waveT: 0 };
@@ -1109,132 +1777,164 @@
     if (sub) { c.font = '400 12.5px "Libre Franklin", system-ui, sans-serif'; halo(sub, tx + side * 6, ty + 23); c.fillStyle = '#5a463a'; c.fillText(sub, tx + side * 6, ty + 23); }
     c.globalAlpha = 1;
   }
-  function drawLabels(c) {
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const wide = vw > 760;
-    const plateA = phase === 'loading' || phase === 'strike' ? 1 : clamp(1 - (time - revealAt) * 2, 0, 1);
+
+  /* ================================================ Plate I: animation and labels */
+  const moths = [0, 1].map(i => ({ i, x: 1000, y: 380, a: 0 }));
+  function drawMoth(c, m, s) {
+    // Chrysiridia rhipheus, the Madagascan sunset moth: a day-flier with tailed, iridescent wings
+    const flap = Math.sin(time * 13 + m.i * 2), wf = .3 + .7 * Math.abs(flap);
+    c.save(); c.translate(m.x, m.y); c.rotate(m.a); c.scale(s, s); c.lineJoin = 'round'; c.lineWidth = .9 / s * .9;
+    for (const sd of [-1, 1]) {
+      c.save(); c.scale(sd * wf, 1);
+      c.beginPath(); c.moveTo(0, 2); c.lineTo(13, 4); c.lineTo(17, 11); c.lineTo(22, 22); c.lineTo(15, 14); c.lineTo(6, 11); c.closePath();
+      c.fillStyle = '#e5883f'; c.fill(); c.strokeStyle = INKS; c.stroke();
+      c.beginPath(); c.moveTo(4, 6); c.lineTo(12, 7); c.lineTo(14, 11); c.strokeStyle = '#2b1d16'; c.stroke();
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(14, -11); c.lineTo(21, -6); c.lineTo(17, 1); c.closePath();
+      c.fillStyle = '#2f3b2c'; c.fill(); c.strokeStyle = INKS; c.stroke();
+      c.strokeStyle = '#7fc39a'; c.lineWidth = 1.6 / s; c.beginPath(); c.moveTo(5, -3); c.lineTo(15, -6); c.moveTo(7, 0); c.lineTo(16, -1); c.stroke(); c.lineWidth = .9 / s * .9;
+      c.restore();
+    }
+    c.fillStyle = INKS; c.beginPath(); c.ellipse(0, 3, 1.6, 6, 0, 0, 7); c.fill();
+    c.restore();
+  }
+  function animateForest(p, c) {
+    if (phase === 'live' || (phase === 'reveal' && hero.revealP > .5)) {
+      const a0 = phase === 'live' ? 1 : clamp((hero.revealP - .5) * 3, 0, 1);
+      c.globalAlpha = a0;
+      for (const m of moths) {
+        const nx = 1040 + 260 * Math.sin(time * .21 + m.i * 2.4) + 70 * Math.sin(time * .63 + m.i), ny = 400 + 80 * Math.sin(time * .33 + m.i * 1.3) + 22 * Math.sin(time * 1.3 + m.i);
+        m.a = clamp((nx - m.x) * .08, -.5, .5); m.x = nx; m.y = ny; drawMoth(c, m, 1.1);
+      }
+      c.globalAlpha = 1;
+    }
+    drawChameleon(c); for (const f of flies) if (f.caught) drawFly(c, f); drawTongue(c); for (const f of flies) if (!f.caught) drawFly(c, f);
+  }
+  function labelsForest(p, c) {
+    const wide = p.vw > 760;
+    const plateA = phase === 'loading' || phase === 'strike' ? 1 : clamp(1 - (time - (p.revealAt || 0)) * 2, 0, 1);
     if (plateA > 0 && wide) {
-      const [ex, ey] = worldToScreen(...toWorld(300, 116)), [tx, ty] = worldToScreen(...toWorld(118, 254));
+      const [ex, ey] = worldToScreen(p, ...toWorld(300, 116)), [tx, ty] = worldToScreen(p, ...toWorld(118, 254));
       label(c, ex, ey, 1, 'Each eye swivels on its own', '', plateA, 50);
       label(c, tx, ty + 40, -1, 'A tail that grips like a hand', '', plateA, 10);
     }
     if (phase !== 'live') return;
-    const la = reduce ? 1 : clamp((time - revealAt - 3.6) * 1.2, 0, 1);
-    { const [hx, hy] = worldToScreen(...toWorld(300, 96)); label(c, hx, hy, 1, 'Furcifer pardalis', 'Click anywhere to release a fly', la, 40); }
+    const la = reduce ? 1 : clamp((time - p.liveAt - .8) * 1.2, 0, 1);
+    { const [hx, hy] = worldToScreen(p, ...toWorld(300, 96)); label(c, hx, hy, 1, 'Furcifer pardalis', 'Click anywhere to release a fly', la, 40); }
     if (!wide) return;
-    const t = TREES.find(t => t.X > 10 && t.z > 26 && t.z < 34);
-    if (t) { const [x0, y0] = P(t.X, t.z), [x, y] = worldToScreen(x0 + t.D * F / t.z * .55, y0 - t.H * F / t.z * .55); label(c, x, y, 1, 'Adansonia grandidieri', 'Grandidier’s baobab, 25 to 30 m tall', la, 0); }
-    const fade = x => clamp(Math.min(x - 60, vw - x - 60) / 120, 0, 1);
-    const [chx] = worldToScreen(...toWorld(300, 96)), clear = x => clamp((Math.abs(x - chx) - 140) / 80, 0, 1);
-    if (anim.sifaka) { const [x, y] = worldToScreen(anim.sifaka.x, anim.sifaka.y); label(c, x, y, x > vw * .6 ? -1 : 1, 'Propithecus verreauxi', 'Verreaux’s sifaka crosses open ground in sideways leaps', la * fade(x) * clear(x), 60); }
-    else if (anim.lemur) { const [x, y] = worldToScreen(anim.lemur.x, anim.lemur.y); label(c, x, y, x > vw * .6 ? -1 : 1, 'Lemur catta', 'Ring-tailed lemurs walk with their tails held high', la * fade(x) * clear(x), 46); }
-    else if (anim.clinger) { const [x, y] = worldToScreen(anim.clinger.x, anim.clinger.y); label(c, x, y, -1, 'Propithecus verreauxi', 'Sifakas cling upright to trunks and leap between them', la * fade(x), 40); }
-    else if (anim.cart && anim.cart.a > .5) { const [x, y] = worldToScreen(anim.cart.x, anim.cart.y); label(c, x, y, -1, 'Bos indicus', 'Zebu still pull the carts on the RN8', la * anim.cart.a * fade(x), 30); }
+    { const rv = RAVENALA[0], [x0, y0] = Pf(rv.X, rv.z), [x, y] = worldToScreen(p, x0 + rv.r * FO.F / rv.z * .62, y0 - (rv.h + rv.r * .3) * FO.F / rv.z); label(c, x, y, 1, 'Ravenala madagascariensis', 'Traveller’s tree, its leaves fanned in one plane', la, 10); }
   }
 
+  const SPEC = {
+    forest: {
+      portraitX: 760, build: buildForest, origin: () => toWorld(...CH.MOUTH), animate: animateForest, labels: labelsForest,
+      layout(p) {
+        CH.CX = p.HERO.x - p.vw / 2 / p.bs - 30;
+        loaderFly.ax = CH.CX + 420; loaderFly.ay = CH.CY + 112;
+        p.CLOSE = { z: Math.min((p.vw * .82 / p.bs) / 420, (p.vh * .55 / p.bs) / 190) };
+        p.CLOSE.x = CH.CX + 262; p.CLOSE.y = CH.CY + 128 + (p.vh * .04) / (p.bs * p.CLOSE.z);
+        if (p.state === 'loading') Object.assign(p.cam, p.CLOSE);
+      }
+    },
+    avenue: { portraitX: VPX + 30, build: buildAvenue, origin: () => [VPX, HZ + 30], animate: animateAvenue, labels: labelsAvenue },
+    spiny: { portraitX: 900, portraitW: 1000, build: buildSpiny, origin: () => [SPx.VPX, SPx.HZ + 150], animate: animateSpiny, labels: labelsSpiny, step: stepSpiny },
+  };
+
   /* ======================================================== timeline */
-  let phase = 'loading', time = 0, revealAt = 0, shown = 0, fontsReady = false, revealP = 0, revealFrom = null, revealDur = 2.8;
+  let phase = 'loading', time = 0, shown = 0, fontsReady = false;
   let pointerWorld = null, pointerSeen = -10;
   const MIN = embedded ? 700 : 2800, t0 = performance.now();
   document.fonts.ready.then(() => { fontsReady = true; });
   const pct = $('pct');
   const setProgress = p => { const n = Math.round(p * 100); pct.textContent = `Loading the island ${n}%`; pct.setAttribute('aria-valuenow', n); };
+  hero.state = 'loading';
 
-  function layout() {
-    const r = hero.getBoundingClientRect(); vw = r.width; vh = r.height; dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
-    const aspect = vw / vh;
-    bs = aspect < .9 ? vw / 760 : Math.max(vw / 1600, vh / 900);
-    HERO.x = aspect < .9 ? VPX + 30 : 800; HERO.y = 900 - vh / 2 / bs;
-    CH.CX = HERO.x - vw / 2 / bs - 30;
-    loaderFly.ax = CH.CX + 420; loaderFly.ay = CH.CY + 112;
-    CLOSE.z = Math.min((vw * .82 / bs) / 420, (vh * .55 / bs) / 190);
-    CLOSE.x = CH.CX + 262; CLOSE.y = CH.CY + 128 + (vh * .04) / (bs * CLOSE.z);
-    if (phase === 'loading' || phase === 'strike') Object.assign(cam, CLOSE);
-    else if (phase === 'live') Object.assign(cam, HERO, { z: 1 });
-  }
-  let rebuildTimer = 0;
-  function onResize() {
-    layout();
-    if (PLATE) { clearTimeout(rebuildTimer); if (phase === 'live') bake = null; rebuildTimer = setTimeout(() => { buildPlate(); if (phase === 'live') bakePlate(); render(); }, 160); }
-    if (!running) render();
-  }
-
-  function finishLoading() { phase = 'strike'; pct.textContent = 'Got it.'; pct.setAttribute('aria-valuenow', 100); strike(loaderFly, () => setTimeout(() => reveal(false), reduce ? 0 : 380)); }
-  function reveal(fast) {
+  function finishLoading() { phase = 'strike'; pct.textContent = 'Got it.'; pct.setAttribute('aria-valuenow', 100); strike(loaderFly, () => setTimeout(() => revealHero(false), reduce ? 0 : 380)); }
+  function revealHero(fast) {
     if (phase === 'reveal' || phase === 'live') return;
-    document.body.classList.add('revealed');
-    if (!PLATE) buildPlate();
     flies = flies.filter(f => f !== loaderFly);
-    phase = 'reveal'; revealAt = time; revealFrom = { ...cam }; revealDur = fast ? 1.6 : 2.8; revealP = 0;
-    animAt = time + (fast ? 1.8 : 3.2);
-    $('plate-a').textContent = 'Plate II'; $('plate-b').textContent = 'The Avenue of the Baobabs, Menabe';
+    document.body.classList.add('revealed');
+    phase = 'reveal'; startReveal(hero, fast ? 1.6 : 2.8);
+    $('plate-b').textContent = 'Furcifer pardalis, north-east coast';
     setTimeout(() => document.body.classList.remove('loading'), fast ? 800 : 2200);
   }
-  $('skip').addEventListener('click', () => { if (phase === 'loading' || phase === 'strike') { tongue.state = 'in'; flies = flies.filter(f => f !== loaderFly); reveal(true); } });
+  $('skip').addEventListener('click', () => { if (phase === 'loading' || phase === 'strike') { tongue.state = 'in'; revealHero(true); } });
 
   let spawnAt = 5;
   function step(dt) {
     time += dt;
-    if (phase === 'loading' && !PLATE && time > .3 && fontsReady && forced !== 'loader') { buildPlate(); bakeWashes(); }   // do the heavy lifting while the chameleon waits
+    if (phase === 'loading' && !hero.data && time > .3 && fontsReady && forced !== 'loader') { buildPlate(hero); bakeWashes(hero); }   // heavy lifting while the chameleon waits
     if (phase === 'loading') {
       const raw = clamp((performance.now() - t0) / MIN, 0, 1), goal = fontsReady ? raw : Math.min(raw, .9);
       shown += (goal - shown) * Math.min(1, dt * 7);
-      const p = Math.min(shown, .99), pp = forced === 'loader' ? .6 : p;
-      if (forced !== 'loader') setProgress(p);
+      const pp = forced === 'loader' ? .6 : Math.min(shown, .99);
+      if (forced !== 'loader') setProgress(pp);
       if (tongue.state === 'in') { tongueReset(); Object.assign(tongue, { state: 'aim', fly: loaderFly, stiff: .55 }); }
       const m = mouthWorld(); tongue.rest = lerp(4, Math.hypot(loaderFly.x - m[0], loaderFly.y - m[1]) - 34, pp);
       if (forced !== 'loader' && goal >= 1 && shown > .985) finishLoading();
     }
-    if (phase === 'reveal') {
-      const k = clamp((time - revealAt) / revealDur, 0, 1), e = ease(k);
-      cam.x = lerp(revealFrom.x, HERO.x, e); cam.y = lerp(revealFrom.y, HERO.y, e); cam.z = Math.exp(lerp(Math.log(revealFrom.z), 0, e));
-      revealP = clamp((time - revealAt - .25) / (revealDur + .9), 0, 1);
-      if (k >= 1 && revealP >= 1) { phase = 'live'; bakePlate(); }
-    }
-    if (phase === 'live' && !reduce) {
+    for (const p of plates) if (p.state === 'reveal') revealStep(p);
+    if (phase === 'reveal' && hero.state === 'live') phase = 'live';
+    if (phase === 'live' && hero.inView && !reduce) {
       spawnAt -= dt;
       if (spawnAt <= 0 && flies.length === 0) {
-        spawnAt = 7 + Math.random() * 4; const m = mouthWorld(), [rx] = screenToWorld(vw, 0);
+        spawnAt = 7 + Math.random() * 4; const m = mouthWorld(), [rx] = screenToWorld(hero, hero.vw, 0);
         flies.push(newFly(Math.min(rx + 40, m[0] + 700), m[1] - 120 + Math.random() * 160, 'wander', [m[0] + 160 + Math.random() * 50, m[1] - 30 + Math.random() * 40]));
       }
     }
     flies.forEach(f => flyStep(f, dt));
     flies = flies.filter(f => f.caught || (f.x < 3000 && f.life < 30));
     tongueStep(); chamStep(dt);
+    for (const p of plates) if (p.inView && SPEC[p.kind].step) SPEC[p.kind].step(p, dt);
   }
 
-  function render() {
-    if (!vw) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (phase === 'live' && bake) ctx.drawImage(bake, 0, 0);
-    else if (PLATE && (phase === 'reveal' || phase === 'hold' || phase === 'live')) { const rp = phase === 'live' ? 2 : revealP; drawWashes(ctx, dpr, rp); drawInk(ctx, dpr, rp); }
-    setWorld(ctx, dpr);
-    if (phase === 'live' || (phase === 'reveal' && time > animAt - 1)) { ctx.globalAlpha = phase === 'live' ? 1 : clamp(time - animAt + 1, 0, 1); drawAnimals(ctx); ctx.globalAlpha = 1; }
-    setWorld(ctx, dpr); drawChameleon(ctx); for (const f of flies) if (f.caught) drawFly(ctx, f); drawTongue(ctx); for (const f of flies) if (!f.caught) drawFly(ctx, f);
-    drawLabels(ctx);
+  function renderPlate(p) {
+    const c = p.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, p.canvas.width, p.canvas.height);
+    if (p.state === 'live' && p.bake) c.drawImage(p.bake, 0, 0);
+    else if (p.data && (p.state === 'reveal' || p.state === 'hold')) { drawWashes(p, c, p.revealP); drawInk(p, c, p.revealP); }
+    setWorld(p, c, p.dpr); SPEC[p.kind].animate(p, c);
+    c.setTransform(p.dpr, 0, 0, p.dpr, 0, 0); SPEC[p.kind].labels(p, c);
   }
+  function render() { for (const p of plates) if (p.vw && (p.inView || (p === hero && phase !== 'live'))) renderPlate(p); }
 
-  let running = false, raf = 0, last = 0, acc = 0, paused = false, inView = true;
+  let running = false, raf = 0, last = 0, acc = 0, paused = false;
   function loop(now) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(.1, (now - last) / 1000); last = now; acc += dt;
     while (acc >= 1 / 60) { step(1 / 60); acc -= 1 / 60; }
     render();
+    if (!plates.some(p => p.inView) && phase === 'live') stop();
   }
-  function play() { if (running || paused || !inView || reduce || phase === 'hold') return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
+  function play() { if (running || paused || reduce) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); }
   function stop() { running = false; cancelAnimationFrame(raf); }
 
-  hero.addEventListener('pointermove', e => { const r = hero.getBoundingClientRect(); pointerWorld = screenToWorld(e.clientX - r.left, e.clientY - r.top); pointerSeen = time; });
-  canvas.addEventListener('pointerdown', e => {
+  hero.el.addEventListener('pointermove', e => { const r = hero.el.getBoundingClientRect(); pointerWorld = screenToWorld(hero, e.clientX - r.left, e.clientY - r.top); pointerSeen = time; });
+  hero.canvas.addEventListener('pointerdown', e => {
     if (phase !== 'live' || reduce || flies.length >= 3) return;
-    const r = hero.getBoundingClientRect(), [wx, wy] = screenToWorld(e.clientX - r.left, e.clientY - r.top), m = mouthWorld();
+    const r = hero.el.getBoundingClientRect(), [wx, wy] = screenToWorld(hero, e.clientX - r.left, e.clientY - r.top), m = mouthWorld();
     const near = Math.hypot(wx - m[0], wy - m[1]) < 230 && wx > m[0] + 25;
     flies.push(newFly(wx, wy, 'wander', near ? [wx, wy] : [m[0] + 150 + Math.random() * 50, m[1] - 30 + Math.random() * 40]));
   });
   addEventListener('message', e => { if (e.data === 'lab:pause') { paused = true; stop(); } if (e.data === 'lab:play') { paused = false; play(); } });
-  new IntersectionObserver(([en]) => { inView = en.isIntersecting; inView ? play() : stop(); }).observe(hero);
-  addEventListener('resize', onResize);
+
+  // plates engrave themselves when they come into view; they are prepared a screen ahead
+  const seen = new IntersectionObserver(es => es.forEach(e => {
+    const p = plates.find(q => q.el === e.target); p.inView = e.isIntersecting;
+    if (p.inView && p !== hero && p.state === 'idle' && !reduce) { if (!p.data) buildPlate(p); Object.assign(p.cam, p.HERO, { z: 1.05 }); startReveal(p, 2.4); }
+    if (p.inView) play();
+  }), { threshold: .3 });
+  const ahead = new IntersectionObserver(es => es.forEach(e => {
+    const p = plates.find(q => q.el === e.target);
+    if (e.isIntersecting && !p.data && p !== hero) setTimeout(() => { if (!p.data) { buildPlate(p); bakeWashes(p); } }, 30);
+  }), { rootMargin: '120% 0px' });
+  plates.forEach(p => { seen.observe(p.el); ahead.observe(p.el); });
+
+  let rebuildTimer = 0;
+  addEventListener('resize', () => {
+    plates.forEach(layoutPlate);
+    clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(() => plates.forEach(p => { if (p.data) { buildPlate(p); if (p.state === 'live') bakePlate(p); } }), 160);
+    if (!running) render();
+  });
 
   // paper grain, made once
   {
@@ -1242,30 +1942,27 @@
     for (let i = 0; i < 220 * 220; i++) { const v = 200 + R() * 55 - (R() < .015 ? 60 : 0); id.data[i * 4] = v; id.data[i * 4 + 1] = v - 6; id.data[i * 4 + 2] = v - 16; id.data[i * 4 + 3] = 255; }
     gc.putImageData(id, 0, 0);
     gc.strokeStyle = 'rgba(120,90,60,.12)'; for (let k = 0; k < 40; k++) { gc.beginPath(); const x = R() * 220, y = R() * 220; gc.moveTo(x, y); gc.quadraticCurveTo(x + R() * 20 - 10, y + R() * 20 - 10, x + R() * 30 - 15, y + R() * 30 - 15); gc.stroke(); }
-    $('grain').style.backgroundImage = `url(${g.toDataURL()})`;
+    document.documentElement.style.setProperty('--grain', `url(${g.toDataURL()})`);
   }
 
-  // test hooks for still frames: ?state=loader, ?state=reveal&p=.5, ?state=hero&t=12
-  layout();
+  // still frames for review: ?state=loader, ?state=hero, ?state=all (&t= seconds into the animals)
+  plates.forEach(layoutPlate);
   if (forced === 'loader') setProgress(.6);
-  if (forced === 'hero' || reduce) {
+  const goLive = p => { if (!p.data) buildPlate(p); p.state = 'live'; Object.assign(p.cam, p.HERO, { z: 1 }); bakePlate(p); p.el.classList.add('shown'); p.liveAt = -10; };
+  if (forced === 'hero' || forced === 'all' || reduce) {
     document.body.classList.add('revealed'); document.body.classList.remove('loading');
-    $('plate-a').textContent = 'Plate II'; $('plate-b').textContent = 'The Avenue of the Baobabs, Menabe';
-    phase = 'live'; flies = []; Object.assign(cam, HERO, { z: 1 });
-    const tt = parseFloat(qs.get('t') || '0'); time = 10 + tt; revealAt = -10; animAt = time - tt;
-    if (qs.has('fly')) { const m = mouthWorld(); flies.push(newFly(m[0] + 160, m[1] - 10, 'hover', [m[0] + 160, m[1] - 10])); }
-    requestAnimationFrame(() => { buildPlate(); bakePlate(); render(); window.__plate = { ms: PLATE.ms, lines: PLATE.count }; });
-  } else if (forced === 'reveal') {
-    const p = parseFloat(qs.get('p') || '.5'); flies = []; tongue.state = 'in';
-    document.body.classList.add('revealed');
+    $('plate-b').textContent = 'Furcifer pardalis, north-east coast';
+    phase = 'live'; flies = []; hero.state = 'idle'; layoutPlate(hero);
+    time = 10 + parseFloat(qs.get('t') || '0');
     requestAnimationFrame(() => {
-      buildPlate(); phase = 'hold'; revealP = p; const e = ease(clamp(p * 1.1, 0, 1));
-      cam.x = lerp(CLOSE.x, HERO.x, e); cam.y = lerp(CLOSE.y, HERO.y, e); cam.z = Math.exp(lerp(Math.log(CLOSE.z), 0, e)); time = 5;
-      render();
+      goLive(hero); if (forced === 'all' || reduce) plates.forEach(goLive);
+      if (qs.has('fly')) { const m = mouthWorld(); flies.push(newFly(m[0] + 160, m[1] - 10, 'hover', [m[0] + 160, m[1] - 10])); }
+      for (let i = 0; i < (parseFloat(qs.get('t') || '0') * 60 | 0); i++) plates.forEach(p => SPEC[p.kind].step && (p.inView = true, SPEC[p.kind].step(p, 1 / 60)));
+      plates.forEach(p => { p.inView = true; renderPlate(p); p.inView = false; });
+      window.__plates = plates.map(p => ({ kind: p.kind, ms: p.data && p.data.ms, lines: p.data && p.data.count }));
     });
   }
-  if (forced !== 'reveal') play();
-  if (reduce) render();
+  if (!reduce) play();
 })();
 </script>
 </body>
