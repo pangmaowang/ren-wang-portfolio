@@ -57,7 +57,6 @@
         inset -2px -3px 2px -2px rgba(255,255,255,.3),
         inset 0 0 24px rgba(255,255,255,.05),
         0 18px 40px -10px rgba(0,0,0,.55);
-      transition: opacity .3s;
       will-change: transform;
     }
     .glass::before {
@@ -78,7 +77,6 @@
       background: radial-gradient(closest-side, rgba(255,255,255,.22), transparent);
       transform: rotate(-24deg);
     }
-    .glass.hidden { opacity: 0; }
     @media (hover: none) { .page { cursor: auto; } }
     @media (prefers-reduced-motion: reduce) { .page { filter: none; cursor: auto; } .glass { display: none; } }
   </style>
@@ -104,7 +102,7 @@
       <p class="note">Move the pointer over the page to look through the glass. Click to give it a nudge.</p>
     </article>
   </div>
-  <div class="glass hidden" id="glass" aria-hidden="true"><i></i></div>
+  <div class="glass" id="glass" aria-hidden="true"><i></i></div>
 
 <script>
 (() => {
@@ -115,9 +113,11 @@
   const lens = document.getElementById('lens');
   const disp = document.getElementById('disp');
 
-  const D = 220, SCALE = 84;
+  const D = 220, SCALE = 84;  // lens diameter (px) and the displacement scale the map is encoded for
   const MAG = 1.38;          // gentle magnification across the middle
   const BEZEL = 0.58;        // where the curved rim begins (fraction of the radius)
+  const RIM = 0.97;          // where the rim hands back to the page, 1:1
+  const RIM_SAMPLE = 0.86;   // how far out the rim samples just before that hand-back
 
   /* Bake one smooth displacement map. Inside the flat middle the page is
      magnified evenly; across the rim the sample point eases out so content
@@ -126,16 +126,16 @@
     const n = 320, c = document.createElement('canvas'); c.width = c.height = n;
     const g = c.getContext('2d'), img = g.createImageData(n, n);
     const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const a = BEZEL / MAG, b = 0.86;
+    // where on the page a point at radius r (0..1) of the lens samples from
+    const a = BEZEL / MAG, b = RIM_SAMPLE;
     const sample = r => {
       if (r <= BEZEL) return r / MAG;
-      const t = (r - BEZEL) / (0.97 - BEZEL);
-      if (t <= 1) {
+      if (r <= RIM) {
         // ease-out from the magnified middle toward the rim, matching the slope at the join
-        const s0 = 1 / MAG * (0.97 - BEZEL);
+        const t = (r - BEZEL) / (RIM - BEZEL), s0 = (RIM - BEZEL) / MAG;
         return a + s0 * t + (b - a - s0) * (1 - (1 - t) ** 3) * 0.999;
       }
-      return b + (1 - b) * smooth(0.97, 1, r);
+      return b + (1 - b) * smooth(RIM, 1, r);
     };
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const u = (x + .5) / n * 2 - 1, v = (y + .5) / n * 2 - 1, r = Math.hypot(u, v), i = (y * n + x) * 4;
@@ -186,7 +186,7 @@
     raf = requestAnimationFrame(frame);
   }
 
-  page.addEventListener('pointermove', e => { target.x = e.clientX; target.y = e.clientY; seen = true; glass.classList.remove('hidden'); });
+  page.addEventListener('pointermove', e => { target.x = e.clientX; target.y = e.clientY; seen = true; });
   page.addEventListener('pointerdown', e => { target.x = e.clientX; target.y = e.clientY; seen = true; popV += 6; });
   page.addEventListener('pointerleave', () => { seen = false; park(); });
   addEventListener('scroll', () => { if (!seen) park(); }, { passive: true });
@@ -205,7 +205,6 @@
   bakeLens();
   park();
   document.fonts.ready.then(() => { if (!seen) park(); });
-  glass.classList.remove('hidden');
   sync();
 })();
 </script>

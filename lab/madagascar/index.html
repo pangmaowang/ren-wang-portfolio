@@ -1192,7 +1192,6 @@
     E.groundZ = groundZs;
     const fogA = z => lerp(.95, .4, clamp((z - 8) / 150, 0, 1));
     const fogCol = (col, z) => rgb(mix(col, [236, 224, 196], clamp((z - 10) / 160, 0, .75)));
-    const SUN = { x: 160, y: 120 };
 
     /* ---- geometry */
     const stems = [...STEMS, ...CLING_STEMS].map(st => ({ ...st, ...stemPath(st, Ps, FF) }));
@@ -1315,7 +1314,7 @@
     }
     { const t = tams.find(q => q.seed === 3); if (t) pl.tamLabel = [t.cx + 2.5 * t.s, t.cy - 1.5 * t.s]; }
     foliage(canopy, 7.5, .95, '#4f663a', .7);
-    { const R2 = rng(92); for (let q = 0; q < 18; q++) { const [cx, cy, rx, ry] = canopy[Math.floor(R2() * canopy.length)]; if (cx > 980) continue; const l = 60 + R2() * 220, sw = (R2() - .5) * 26; stroke([cx, cy + ry * .5, cx + sw * .3, cy + l * .4, cx + sw, cy + l * .8, cx + sw * .6, cy + l], .7 * px, .75, 7.4); } }
+    { const R2 = rng(92); for (let q = 0; q < 18; q++) { const [cx, cy, , ry] = canopy[Math.floor(R2() * canopy.length)]; if (cx > 980) continue; const l = 60 + R2() * 220, sw = (R2() - .5) * 26; stroke([cx, cy + ry * .5, cx + sw * .3, cy + l * .4, cx + sw, cy + l * .8, cx + sw * .6, cy + l], .7 * px, .75, 7.4); } }
     /* ---- Alluaudia: spiny grey-green columns, often in clusters from one base */
     for (const st of stems) {
       const a = fogA(st.z), z = st.z, sp = polyPath([...st.L.flatMap(q => q), ...[...st.Rr].reverse().flatMap(q => q)]);
@@ -2181,7 +2180,7 @@
     document.documentElement.style.setProperty('--grain', `url(${g.toDataURL()})`);
   }
 
-  // still frames for review: ?state=loader, ?state=hero, ?state=all (&t= seconds into the animals)
+  // still frames: ?state=loader, ?state=hero, ?state=all (the last is also the reduced-motion page)
   plates.forEach(layoutPlate);
   if (forced === 'loader') setProgress(.6);
   const goLive = p => { if (!p.data) buildPlate(p); p.state = 'live'; Object.assign(p.cam, p.HERO, { z: 1 }); bakePlate(p); p.el.classList.add('shown'); p.liveAt = -10; };
@@ -2189,13 +2188,10 @@
     document.body.classList.add('revealed'); document.body.classList.remove('loading'); settleControls();
     $('plate-b').textContent = 'Furcifer pardalis, north-east coast';
     phase = 'live'; flies = []; hero.state = 'idle'; layoutPlate(hero);
-    time = 10 + parseFloat(qs.get('t') || '0');
+    time = 10;
     requestAnimationFrame(() => {
       goLive(hero); if (forced === 'all' || reduce) plates.forEach(goLive);
-      if (qs.has('fly')) { const m = mouthWorld(); flies.push(newFly(m[0] + 160, m[1] - 10, 'hover', [m[0] + 160, m[1] - 10])); }
-      for (let i = 0; i < (parseFloat(qs.get('t') || '0') * 60 | 0); i++) plates.forEach(p => SPEC[p.kind].step && (p.inView = true, SPEC[p.kind].step(p, 1 / 60)));
       plates.forEach(p => { p.inView = true; renderPlate(p); p.inView = false; });
-      window.__plates = plates.map(p => ({ kind: p.kind, ms: p.data && p.data.ms, lines: p.data && p.data.count }));
     });
   }
   if (!reduce) play();

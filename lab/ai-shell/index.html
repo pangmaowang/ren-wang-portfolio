@@ -181,6 +181,9 @@
   const sleep = ms => new Promise(r => setTimeout(r, reduce.matches ? Math.min(ms, 20) : ms));
   let busy = false, abort = null;
   const history = []; let hIndex = -1;
+  const setBusy = on => { busy = on; document.body.classList.toggle('busy', on); };
+  // every await point checks this, so Ctrl+C stops a reply wherever it is
+  const checkStop = () => { if (abort?.stopped) throw new Error('stopped'); };
 
   /* ---------- the print head ---------- */
   const textLeft = () => paper.getBoundingClientRect().left + parseFloat(getComputedStyle(paper).paddingLeft);
@@ -228,7 +231,7 @@
   async function print(text, el = ln()) {
     let shown = '';
     for (let i = 0; i < text.length;) {
-      if (abort?.stopped) throw new Error('stopped');
+      checkStop();
       const n = 1 + Math.floor(Math.random() * 3);
       shown += text.slice(i, i + n); i += n;
       el.innerHTML = render(shown);
@@ -242,7 +245,7 @@
   async function think(ms) {
     busyLed.classList.add('on'); seek();
     const start = performance.now();
-    while (performance.now() - start < ms) { if (abort?.stopped) throw new Error('stopped'); await sleep(60); }
+    while (performance.now() - start < ms) { checkStop(); await sleep(60); }
   }
 
   async function tool(word, detail, result, ms = 700) {
@@ -313,7 +316,7 @@ So \`hunter42x\` passes, \`password\` fails (no digit) and \`a1\` fails (too sho
       ['', '     expect(page.url()).toContain(\'/cart\');'],
     ];
     for (const [cls, text] of diff) {
-      if (abort?.stopped) throw new Error('stopped');
+      checkStop();
       headAfter(ln(`<span class="${cls}">${esc(text)}</span>`, 'indent'));
       await sleep(70);
     }
@@ -334,9 +337,10 @@ So \`hunter42x\` passes, \`password\` fails (no digit) and \`a1\` fails (too sho
     clear: 'tear off the printout (Ctrl+L)',
     whoami: 'show the current session',
   };
+  const ASK_EXAMPLE = 'ask how do refresh tokens work here', RUN_EXAMPLE = 'run fix the flaky login test';
   const MENU = [
-    ['ask how do refresh tokens work here', 'How do refresh tokens work here?'],
-    ['run fix the flaky login test', 'Fix the flaky login test'],
+    [ASK_EXAMPLE, 'How do refresh tokens work here?'],
+    [RUN_EXAMPLE, 'Fix the flaky login test'],
     ['ask explain ^(?=.*\\d).{8,}$', 'Explain a password regex'],
   ];
 
@@ -364,10 +368,10 @@ So \`hunter42x\` passes, \`password\` fails (no digit) and \`a1\` fails (too sho
       document.body.dataset.paper = arg; ln(`Loaded ${arg} paper.`, 'indent'); return;
     }
     const question = (name === 'ask' || name === 'run') ? arg : input;
-    if (!question) { ln(`<span class="red">${name} needs something to work on, for example:</span> ${name === 'run' ? 'run fix the flaky login test' : 'ask how do refresh tokens work here'}`, 'indent'); return; }
+    if (!question) { ln(`<span class="red">${name} needs something to work on, for example:</span> ${name === 'run' ? RUN_EXAMPLE : ASK_EXAMPLE}`, 'indent'); return; }
 
     const a = ANSWERS.find(x => x.match.test(question));
-    busy = true; document.body.classList.add('busy'); abort = { stopped: false };
+    setBusy(true); abort = { stopped: false };
     try {
       await think(800);
       if (a.run) await runTask();
@@ -379,7 +383,7 @@ So \`hunter42x\` passes, \`password\` fails (no digit) and \`a1\` fails (too sho
     } catch {
       ln('<span class="red bold">^C</span> <span class="faint">stopped</span>');
     } finally {
-      busy = false; document.body.classList.remove('busy'); abort = null; busyLed.classList.remove('on');
+      setBusy(false); abort = null; busyLed.classList.remove('on');
       ln('');
       feedToBottom(); cmd.focus({ preventScroll: true }); syncInput();
     }
@@ -402,8 +406,8 @@ So \`hunter42x\` passes, \`password\` fails (no digit) and \`a1\` fails (too sho
   cmd.addEventListener('keydown', async e => {
     const key = e.key.toLowerCase();
     if (e.ctrlKey && key === 'c') {
-      if (busy && abort) { e.preventDefault(); abort.stopped = true; }
-      else if (!window.getSelection().toString()) { e.preventDefault(); ln(`<span class="bold">you&gt; </span>${esc(cmd.value)}<span class="red bold">^C</span>`); cmd.value = ''; syncInput(); }
+      if (busy) return;   // handled below
+      if (!window.getSelection().toString()) { e.preventDefault(); ln(`<span class="bold">you&gt; </span>${esc(cmd.value)}<span class="red bold">^C</span>`); cmd.value = ''; syncInput(); }
       return;
     }
     if (e.ctrlKey && key === 'l') { e.preventDefault(); tearOff(); return; }
@@ -420,15 +424,15 @@ So \`hunter42x\` passes, \`password\` fails (no digit) and \`a1\` fails (too sho
     if (e.key === 'ArrowDown') { e.preventDefault(); if (hIndex > 0) cmd.value = history[--hIndex]; else { hIndex = -1; cmd.value = ''; } syncInput(); return; }
     if (e.key === 'Escape') { cmd.value = ''; syncInput(); }
   });
-  // Ctrl+C still stops a reply while the input line is hidden
-  addEventListener('keydown', e => { if (busy && abort && e.ctrlKey && e.key.toLowerCase() === 'c' && document.activeElement !== cmd) { e.preventDefault(); abort.stopped = true; } });
+  // Ctrl+C stops a reply, including while the input line is hidden
+  addEventListener('keydown', e => { if (busy && abort && e.ctrlKey && e.key.toLowerCase() === 'c') { e.preventDefault(); abort.stopped = true; } });
   feed.addEventListener('click', e => { if (!window.getSelection().toString() && !e.target.closest('.menu-item')) cmd.focus({ preventScroll: true }); });
   $('housing').addEventListener('click', () => cmd.focus({ preventScroll: true }));
   addEventListener('resize', () => busy ? seek() : headAtCaret());
 
   /* ---------- job banner ---------- */
   async function boot() {
-    busy = true; document.body.classList.add('busy');
+    setBusy(true);
     ln('platen', 'banner');
     const now = new Date();
     ln(`<span class="faint">JOB 0042   USER you   REPO checkout (main, clean)   ${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}</span>`);
@@ -439,7 +443,7 @@ So \`hunter42x\` passes, \`password\` fails (no digit) and \`a1\` fails (too sho
       el.addEventListener('click', () => { if (!busy) execute(String(i + 1)); });
     });
     ln('');
-    busy = false; document.body.classList.remove('busy');
+    setBusy(false);
     cmd.focus({ preventScroll: true }); syncInput();
   }
   boot();

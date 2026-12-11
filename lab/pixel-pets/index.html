@@ -153,7 +153,7 @@
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const C = {
-    k: '#2b2340', o: '#f2994a', s: '#d9772b', h: '#ffc48a', c: '#fff6e8', p: '#f7a1b0', P: '#f7a1b0',
+    k: '#2b2340', o: '#f2994a', s: '#d9772b', h: '#ffc48a', c: '#fff6e8', p: '#f7a1b0',
     w: '#ffffff', t: '#e6b178', u: '#c98e52', m: '#fff1dc', r: '#ef5a6f', b: '#ffaaa0', T: '#69c3ff', y: '#ffd43b',
   };
 
@@ -187,8 +187,8 @@
   /* ---------- side-view runners for the loading button (16 x 10) ---------- */
   const legsA = ['..kok.....kok...', '.kk.......kk....'];
   const legsB = ['....kok.kok.....', '....kk..kk......'];
-  const catTop = ['...........k..k.', '..........kokkok', '.k........kooook', 'kok.......kookok', '.ok.kkkkkkoooooP', '..koooooooooocck', '..koccccccoooook', '...k' + 'o'.repeat(9) + 'kk.'];
-  const catTopB = catTop.slice(); catTopB[2] = '..........kooook'; catTopB[3] = '.k........kookok'; catTopB[4] = 'kok.kkkkkkoooooP';
+  const catTop = ['...........k..k.', '..........kokkok', '.k........kooook', 'kok.......kookok', '.ok.kkkkkkooooop', '..koooooooooocck', '..koccccccoooook', '...k' + 'o'.repeat(9) + 'kk.'];
+  const catTopB = catTop.slice(); catTopB[2] = '..........kooook'; catTopB[3] = '.k........kookok'; catTopB[4] = 'kok.kkkkkkooooop';
   const dogTop = ['............k...', '...........ktk..', '.kk.......kttttk', 'ktmk......kttktk', '.kkkkkkkkktttmmk', '..k' + 't'.repeat(9) + 'mmmk', '..kt' + 'mmmmm' + 'ttttt' + 'k.', '...k' + 't'.repeat(8) + 'kk..'];
   const dogTopB = dogTop.slice(); dogTopB[2] = '..........kttttk'; dogTopB[3] = '.kk.......kttktk'; dogTopB[4] = 'ktmkkkkkkktttmmk';
   const RUN = { cat: [catTop.concat(legsA), catTopB.concat(legsB)], dog: [dogTop.concat(legsA), dogTopB.concat(legsB)] };
@@ -318,12 +318,14 @@
     return { g, ...o };
   }
 
-  function block(rows, x0, y0, map = {}) {
-    rows.forEach((row, y) => [...row].forEach((c, x) => {
-      if (c === '.') return;
-      ctx.fillStyle = C[map[c] || c]; ctx.fillRect(x0 + x * S, y0 + y * S, S, S);
+  // draws a grid of palette letters ('.' is transparent); map renames letters, e.g. generic fur to this species' fur
+  function pixels(c, rows, x0, y0, size, map = {}) {
+    rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '.') return;
+      c.fillStyle = C[map[ch] || ch]; c.fillRect(Math.round(x0 + x * size), Math.round(y0 + y * size), size, size);
     }));
   }
+  const block = (rows, x0, y0, map) => pixels(ctx, rows, x0, y0, S, map);
 
   const PAW = ['.kkkkk.', 'kffffhk', 'kfsfsfk', 'kkkkkkk'];
   // palm turned toward the viewer, with pink toe beans
@@ -344,10 +346,7 @@
     const spec = SPECIES[p.kind];
     const { g, x: ox, y: oy } = face(p);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, edgeY); ctx.clip();   // the head is behind the card
-    for (let y = 0; y < g.length; y++) for (let x = 0; x < 20; x++) {
-      const c = g[y][x]; if (c === '.') continue;
-      ctx.fillStyle = C[c]; ctx.fillRect(ox + x * S, oy + y * S, S, S);
-    }
+    block(g, ox, oy);
     ctx.restore();
 
     const edgeRow = Math.round((edgeY - oy) / S);
@@ -373,10 +372,7 @@
         else ctx.fillRect(Math.round(q.x), Math.round(q.y), S, S + 2);
       }
       if (q.type === 'spark') { ctx.fillStyle = C.y; ctx.fillRect(Math.round(q.x), Math.round(q.y), S - 2, S - 2); }
-      if (q.type === 'heart') {
-        const px = Math.max(3, S - 2);
-        HEART.forEach((row, y) => [...row].forEach((c, x) => { if (c === 'r') { ctx.fillStyle = C.r; ctx.fillRect(Math.round(q.x + x * px), Math.round(q.y + y * px), px, px); } }));
-      }
+      if (q.type === 'heart') pixels(ctx, HEART, q.x, q.y, Math.max(3, S - 2));
       ctx.globalAlpha = 1;
     });
   }
@@ -392,14 +388,12 @@
     runX = (runX + dt * 170) % (w + 150);
     const f = Math.floor(t * 10) % 2;
     const ground = h - 9 - 10 * s;
-    const draw = (rows, x, hop) => rows.forEach((row, y) => [...row].forEach((c, i) => {
-      if (c === '.') return; rctx.fillStyle = C[c]; rctx.fillRect(Math.round(x + i * s), ground + y * s - hop, s, s);
-    }));
-    draw(RUN.dog[f], runX - 60, f ? 0 : s);
-    draw(RUN.cat[1 - f], runX - 140, f ? s : 0);
+    pixels(rctx, RUN.dog[f], runX - 60, ground - (f ? 0 : s), s);
+    pixels(rctx, RUN.cat[1 - f], runX - 140, ground - (f ? s : 0), s);
   }
 
-  let last = 0;
+  // when embedded in the portfolio, stop animating while scrolled out of view
+  let last = 0, visible = true;
   function frame(now) {
     const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016;
     last = now;
@@ -410,14 +404,11 @@
     drawRunway(dt);
     if (visible) requestAnimationFrame(frame);
   }
-  // when embedded in the portfolio, stop animating while scrolled out of view
-  let visible = true;
   addEventListener('message', e => {
     if (e.origin !== location.origin) return;
     if (e.data === 'lab:pause') visible = false;
     if (e.data === 'lab:play' && !visible) { visible = true; last = 0; requestAnimationFrame(frame); }
   });
-
 
   /* ---------- form wiring ---------- */
   addEventListener('pointermove', e => {

@@ -204,6 +204,8 @@
   const NM0 = 240, NM1 = 540, N = 760;
   const nmAt = i => NM0 + (NM1 - NM0) * i / (N - 1);
   const byEl = Object.fromEntries(ELEMENTS.map(e => [e.sym, e]));
+  const outOfSpec = (e, v) => v < e.min || v > e.max;
+  const label = p => 'A-' + p.id;
 
   function synth(comp, noise = 1) {
     const y = new Float32Array(N);
@@ -247,7 +249,7 @@
     const comp = {};
     ELEMENTS.forEach(e => { comp[e.sym] = Math.max(0.02, e.nominal + gauss() * e.sd); });
     if (Math.random() < 0.1) { const e = ELEMENTS[1 + Math.floor(Math.random() * 3)]; comp[e.sym] = e.min - rand(0.1, 0.35) * (e.max - e.min); }
-    const ok = ELEMENTS.every(e => comp[e.sym] >= e.min && comp[e.sym] <= e.max);
+    const ok = !ELEMENTS.some(e => outOfSpec(e, comp[e.sym]));
     const flaw = ok && Math.random() > .3 ? null : { x: rand(1.5, 6.5), y: rand(1, 4), r: rand(.8, 1.6) };
     return { id: partNo, comp, ok, flaw, inspected: false, cells: new Float32Array(40).fill(-1) };
   }
@@ -281,7 +283,7 @@
       const x = sx(L.nm), y = sy(shown[i]);
       const lx = Math.max(x, lastX + 30); lastX = lx;
       c.strokeStyle = '#34363a'; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x, 30); c.lineTo(lx, 22); c.stroke();
-      c.fillStyle = $('tile-' + L.el)?.classList.contains('out') ? '#ff5468' : '#d7d6d2';
+      c.fillStyle = tileBy[L.el]?.li.classList.contains('out') ? '#ff5468' : '#d7d6d2';
       c.fillText(L.el, lx, 16);
     });
     if (hoverX != null && hoverX >= 0 && hoverX <= sw) {
@@ -323,10 +325,11 @@
     tiles.appendChild(li);
     return { e, li, span, val: li.querySelector('.val'), mark: li.querySelector('.meter i'), shown: e.nominal, target: e.nominal };
   });
+  const tileBy = Object.fromEntries(tileRefs.map(t => [t.e.sym, t]));
   function showComposition(p) {
     tileRefs.forEach(t => {
       const v = p.comp[t.e.sym]; t.target = v;
-      t.li.classList.toggle('out', v < t.e.min || v > t.e.max);
+      t.li.classList.toggle('out', outOfSpec(t.e, v));
       t.mark.style.left = clamp(v / t.span * 100, 0, 100) + '%';
     });
   }
@@ -357,22 +360,25 @@
   const belt = $('belt'), lctx = belt.getContext('2d'), hits = $('hits'), tip = $('tip');
   let lw = 0, lh = 0;
   const PITCH = 150, MOVE = 0.55, DWELL = 0.95;
-  let phase = 'dwell', phaseT = 0, slide = 0, flash = 0, scanStep = 0, tick = 0;
+  let phase = 'dwell', phaseT = 0, slide = 0, flash = 0, scanStep = 0;
   for (let i = 0; i < 17; i++) belt$.push(makePart());
   const LASER_AT = 8;
 
+  function markInspected(p, at) {
+    p.inspected = true; p.at = at; parts += 1; if (p.ok) passes += 1;
+    p.spectrum = synth(p.comp);
+  }
   function inspect(p) {
     if (p.inspected) return;
-    p.inspected = true; p.at = new Date(); parts += 1; if (p.ok) passes += 1;
-    p.spectrum = synth(p.comp);
+    markInspected(p, new Date());
     current = p;
     if (replayId == null) show(p);
     flash = 1; scanStep = 0;
   }
   function show(p) {
     target = p.spectrum; showComposition(p);
-    $('part').textContent = 'A-' + p.id;
-    const bad = ELEMENTS.filter(e => p.comp[e.sym] < e.min || p.comp[e.sym] > e.max).map(e => `${e.sym} ${p.comp[e.sym] < e.min ? 'low' : 'high'}`);
+    $('part').textContent = label(p);
+    const bad = ELEMENTS.filter(e => outOfSpec(e, p.comp[e.sym])).map(e => `${e.sym} ${p.comp[e.sym] < e.min ? 'low' : 'high'}`);
     const v = $('verdict'); v.textContent = p.ok ? 'Pass' : `Fail, ${bad.join(', ')}`; v.className = 'verdict ' + (p.ok ? 'pass' : 'fail');
     $('meta').textContent = 'Inspected ' + fmtTime(p.at);
   }
@@ -406,9 +412,24 @@
       if (phaseT >= DWELL) { phase = 'move'; phaseT = 0; }
     } else {
       slide = clamp(phaseT / MOVE, 0, 1);
-      tick += dt * PITCH / MOVE;
       if (phaseT >= MOVE) { belt$.shift(); belt$.push(makePart()); slide = 0; phase = 'dwell'; phaseT = 0; }
     }
+  }
+
+  const hitButtons = new Map();
+  function hitFor(p) {
+    let b = hitButtons.get(p.id);
+    if (b) return b;
+    b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-label', `Part ${label(p)}, ${p.ok ? 'pass' : 'fail'}. Replay its reading`);
+    b.onclick = () => replay(p.id);
+    b.onpointerenter = () => {
+      tip.textContent = `${label(p)}   Cr ${p.comp.Cr.toFixed(1)}%   Ni ${p.comp.Ni.toFixed(1)}%   Mo ${p.comp.Mo.toFixed(2)}%`;
+      tip.style.left = b.tipAt[0] + 'px'; tip.style.top = b.tipAt[1] + 'px'; tip.classList.add('show');
+    };
+    b.onpointerleave = () => tip.classList.remove('show');
+    hits.appendChild(b); hitButtons.set(p.id, b);
+    return b;
   }
 
   function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
@@ -421,7 +442,7 @@
     // belt: a rail and treads that move with the parts
     c.fillStyle = '#1c1d20'; c.fillRect(0, beltY + 36, lw, 1);
     c.fillStyle = '#26272b';
-    const t0 = (easeIO(slide) * PITCH) % 24;
+    const t0 = off % 24;
     for (let x = -24 + (24 - t0); x < lw + 24; x += 24) c.fillRect(Math.round(lw - x), beltY + 40, 10, 2);
     // laser head
     c.fillStyle = '#16171a'; rr(c, mid - 30, 40, 60, 24, 4); c.fill();
@@ -434,7 +455,7 @@
       g.addColorStop(0, `rgba(255,59,122,${.12 * fl})`); g.addColorStop(1, `rgba(255,59,122,${.95 * fl})`);
       c.fillStyle = g; c.fillRect(mid - 1.5, 64, 3, beltY - 60);
     }
-    hits.textContent = '';
+    const onBelt = new Set();
     belt$.forEach((p, i) => {
       // index 0 is furthest left (already inspected), the laser sits at LASER_AT
       const x = mid + (i - LASER_AT) * PITCH - off;
@@ -455,19 +476,16 @@
       }
       c.textAlign = 'center'; c.font = '12px Saira, sans-serif';
       c.fillStyle = p.inspected ? '#8a8c92' : '#45474c';
-      c.fillText('A-' + p.id, x, py + h + 18);
-      if (p.inspected) { c.fillStyle = p.ok ? '#5ee6a8' : '#ff5468'; c.fillText(p.ok ? 'pass' : 'fail', x, py + h + 33); }
+      c.fillText(label(p), x, py + h + 18);
       if (p.inspected) {
-        const b = document.createElement('button'); b.type = 'button';
+        c.fillStyle = p.ok ? '#5ee6a8' : '#ff5468'; c.fillText(p.ok ? 'pass' : 'fail', x, py + h + 33);
+        const b = hitFor(p); onBelt.add(p.id);
         Object.assign(b.style, { left: px + 'px', top: py + 'px', width: w + 'px', height: (h + 40) + 'px' });
-        b.setAttribute('aria-label', `Part A-${p.id}, ${p.ok ? 'pass' : 'fail'}. Replay its reading`);
-        if (replayId === p.id) b.setAttribute('aria-current', 'true');
-        b.onclick = () => replay(p.id);
-        b.onpointerenter = () => { tip.textContent = `A-${p.id}   Cr ${p.comp.Cr.toFixed(1)}%   Ni ${p.comp.Ni.toFixed(1)}%   Mo ${p.comp.Mo.toFixed(2)}%`; tip.style.left = x + 'px'; tip.style.top = (py - 8) + 'px'; tip.classList.add('show'); };
-        b.onpointerleave = () => tip.classList.remove('show');
-        hits.appendChild(b);
+        b.toggleAttribute('aria-current', replayId === p.id);
+        b.tipAt = [x, py - 8];
       }
     });
+    for (const [id, b] of hitButtons) if (!onBelt.has(id)) { b.remove(); hitButtons.delete(id); }
     if (flash > 0) {
       const g = c.createRadialGradient(mid, beltY, 0, mid, beltY, 120 * flash + 20);
       g.addColorStop(0, `rgba(255,255,255,${.5 * flash})`); g.addColorStop(.25, `rgba(190,170,255,${.25 * flash})`); g.addColorStop(1, 'rgba(120,120,255,0)');
@@ -476,7 +494,7 @@
   }
 
   /* ---------- totals ---------- */
-  const startedAt = performance.now(), tot = { parts: 0, ppm: 0, pass: 0 };
+  const tot = { parts: 0, ppm: 0, pass: 0 };
   function totals(dt) {
     const goal = { parts: 18240 + parts, ppm: 60 / (MOVE + DWELL), pass: (17656 + passes) / (18240 + parts) * 100 };
     for (const k in tot) tot[k] = reduce.matches ? goal[k] : lerp(tot[k], goal[k], 1 - Math.pow(.003, dt));
@@ -526,7 +544,7 @@
   resize();
 
   // start with the downstream half of the belt already inspected
-  for (let i = 0; i < LASER_AT; i++) { const p = belt$[i]; p.inspected = true; p.at = new Date(Date.now() - (LASER_AT - i) * 1500); p.spectrum = synth(p.comp); for (let k = 0; k < 40; k++) p.cells[k] = cellScore(p, k); parts += 1; if (p.ok) passes += 1; }
+  for (let i = 0; i < LASER_AT; i++) { const p = belt$[i]; markInspected(p, new Date(Date.now() - (LASER_AT - i) * 1500)); for (let k = 0; k < 40; k++) p.cells[k] = cellScore(p, k); }
   current = belt$[LASER_AT - 1]; show(current); shown = Float32Array.from(current.spectrum);
   requestAnimationFrame(frame);
 })();
