@@ -616,6 +616,8 @@
     collar: P2('M -8.6 -77.4 C -9.8 -80 -8.4 -82.6 -5.4 -83.2 C -2.6 -83.6 .6 -82.4 2.6 -82.2 C 5 -82.6 8 -83 9.4 -81.6 C 10.6 -80.4 10.4 -78.6 9.2 -76.8 C 5 -79 -3 -79.4 -8.6 -77.4 Z'),
     face: P2('M 1.8 -95.6 C 5 -95.6 6.9 -93.2 6.8 -89.8 C 6.7 -86.6 4.8 -83 2.6 -82.6 C .2 -82.8 -2.8 -86.2 -3.2 -89.6 C -3.4 -93 -1.4 -95.6 1.8 -95.6 Z'),
     hair: P2('M -4.4 -85.6 C -7.8 -88 -8.4 -94.4 -5.2 -97.2 C -3.4 -98.6 -1.4 -98.4 .4 -98 C 5 -98.4 8.4 -95.6 7.4 -91.2 C 6.4 -93 4.4 -94.4 2.2 -94.2 C 0 -94 -2 -92.8 -2.6 -90.4 C -2.9 -88.8 -3.2 -87.2 -4.4 -85.6 Z'),
+    neck: P2('M .4 -86.2 C .4 -84.8 .2 -83.4 -.5 -82.2 L 5.4 -82.2 C 4.7 -83.4 4.5 -84.8 4.5 -86.2 Z'),
+    head: -1.9,
     lock: P2('M -2.8 -90.6 C -4.4 -88.8 -4.6 -86 -3.6 -84.4 C -2.8 -86.2 -2.4 -88.4 -2.8 -90.6 Z'),
     bun: P2('M -3.2 -97 C -5.4 -100 -4 -104.4 .2 -104.8 C 4 -105 5.8 -102.4 4.6 -99.6 C 3.6 -97.6 1 -97 -3.2 -97 Z'),
     loop: P2('M .6 -104.2 C 2.6 -107.6 7 -107 6.8 -103.6 C 6.6 -101.8 5 -101 3.8 -101.6 C 4.8 -102.6 4.8 -104.4 3.6 -104.6 C 2.6 -104.8 1.6 -104.4 .6 -104.2 Z')
@@ -660,7 +662,7 @@
     const [gx, gy, gh] = wallAt(WALL.gate), GATE = archGeom({ x: gx, y: gy + 3, w: 86, bays: 1, h: gh + 4, roof: 26 });
     const rise = [x0w - 60, y1w + 60, ...ridge(riseY, x0w - 60, x1w + 60, 8), x1w + 60, y1w + 60];
     const risePath = polyPath(rise);
-    const bqSil = new Path2D(); { const m = new DOMMatrix().translate(BAOQIN.x, BAOQIN.y).scale(FS); bqSil.addPath(BQ.cloak, m); bqSil.addPath(P2('M -6 -84 C -6 -100 8 -110 9 -92 C 9 -84 4 -80 -6 -84 Z'), m); bqSil.addPath(BQ.skirt, m); }
+    const bqSil = new Path2D(); { const m = new DOMMatrix().translate(BAOQIN.x, BAOQIN.y).scale(FS); bqSil.addPath(BQ.cloak, m); bqSil.addPath(P2('M -6 -84 C -6 -102 8 -112 9 -94 C 9 -84 4 -80 -6 -84 Z'), m); bqSil.addPath(BQ.skirt, m); }
     const mdSil = new Path2D(); { const m = new DOMMatrix().translate(MAID.x, MAID.y).scale(FS); mdSil.addPath(MD.skirt, m); mdSil.addPath(MD.jacket, m); mdSil.addPath(MD.vase, m); mdSil.addPath(P2('M -6 -71 C -7 -88 8 -91 8 -78 C 8 -71 4 -69 -6 -71 Z'), m); }
     const plumSil = new Path2D(); for (const l of OLDPLUM.limbs) plumSil.addPath(outline(l.S));
     p.plumSil = plumSil;
@@ -979,11 +981,16 @@
       c.strokeStyle = 'rgba(120,100,84,.55)'; c.lineWidth = .1; for (let k = 0; k < 26; k++) { const x = lerp(4.6, 15, k / 25), y = -58.6 + (k % 3) * 2.6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + .5, y + 1.2); c.stroke(); } c.restore();
       c.fillStyle = 'rgba(120,96,80,.6)'; c.beginPath(); c.ellipse(15.3, -55.1, .9, 3.1, 0, 0, 7); c.fill();
       ink(c, BQ.cuff, .18, 'rgba(110,95,80,.75)');
+      // the neck, shaded under the jaw, behind the collar
+      c.fillStyle = PAL.face; c.fill(BQ.neck);
+      c.save(); c.clip(BQ.neck); g = c.createLinearGradient(0, -86.4, 0, -83.8); g.addColorStop(0, 'rgba(160,100,80,.45)'); g.addColorStop(1, 'rgba(160,100,80,0)'); c.fillStyle = g; c.fillRect(-1, -86.6, 7, 3); c.restore();
+      ink(c, 'M .4 -86.2 C .4 -84.8 .2 -83.4 -.5 -82.2', .14, 'rgba(110,70,50,.8)'); ink(c, 'M 4.5 -86.2 C 4.5 -84.8 4.7 -83.4 5.4 -82.2', .14, 'rgba(110,70,50,.8)');
       c.fillStyle = PAL.fur; c.fill(BQ.collar);
       c.save(); c.clip(BQ.collar); g = c.createLinearGradient(0, -86, 0, -77); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(150,135,120,.35)'); c.fillStyle = g; c.fillRect(-10, -87, 22, 11); c.restore();
       c.strokeStyle = 'rgba(110,95,80,.6)'; c.lineWidth = .12;
       for (let k = 0; k <= 40; k++) { const t = k / 40, x = lerp(-8.6, 9.6, t), y = -79.6 + Math.sin(Math.PI + t * Math.PI) * 3; c.beginPath(); c.moveTo(x, y + .4); c.lineTo(x + (R2() - .5) * .6, y - .7); c.stroke(); }
       ink(c, BQ.collar, .14, 'rgba(110,95,80,.5)');
+      c.save(); c.translate(0, BQ.head);
       face(c, BQ.face, { x: 2.6, ey: -89.2, gap: 4.6, eye: 2.4, noseY: -86.9, mouthY: -85.25, mouthW: .78 });
       // the far cheek turning away, and a little warmth under the chin
       c.save(); c.clip(BQ.face); let fg = c.createLinearGradient(7, 0, 4.2, 0); fg.addColorStop(0, 'rgba(170,110,90,.3)'); fg.addColorStop(1, 'rgba(170,110,90,0)'); c.fillStyle = fg; c.fillRect(3, -96, 5, 14);
@@ -1002,6 +1009,7 @@
       c.strokeStyle = 'rgba(120,90,30,.9)'; c.lineWidth = .1; c.stroke();
       c.fillStyle = PAL.gold; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; c.beginPath(); c.arc(7 + Math.cos(a) * .9, -104.9 + Math.sin(a) * .9, .6, 0, 7); c.fill(); } c.fillStyle = '#b8283a'; c.beginPath(); c.arc(7, -104.9, .45, 0, 7); c.fill();
       blossom(c, -3.8, -99.6, 1.7, .4, 'front', .08);
+      c.restore();
     }));
     white(at(BAOQIN, c => {
       c.fillStyle = LEAD(.95); c.beginPath(); c.ellipse(-1, .6, 26, 2.6, 0, Math.PI, 0); c.fill();
@@ -1012,7 +1020,7 @@
 
   // the buyao: three strings of gold beads hanging from her hairpin, swaying (drawn every frame)
   function drawBuyao(c, t, wind) {
-    const s = FS, bx = BAOQIN.x + 6.6 * s, by = BAOQIN.y - 104.4 * s;
+    const s = FS, bx = BAOQIN.x + 6.6 * s, by = BAOQIN.y + (BQ.head - 104.4) * s;
     c.save(); c.lineCap = 'round';
     for (let k = 0; k < 3; k++) {
       const len = (2.6 + k * 1.1) * s, sw = Math.sin(t * 1.7 + k * .9) * .18 + wind * .25, ex = bx + Math.sin(sw) * len + k * .5 * s, ey = by + Math.cos(sw) * len;
