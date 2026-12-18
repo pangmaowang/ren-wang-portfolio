@@ -1,0 +1,1772 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper Cat Flipbook · Merry Christmas</title>
+  <meta name="description" content="My cat pulls the toilet paper off the roll every single day, so for Christmas I gave her something to read. Every sheet carries one frame of a hand-drawn flipbook: a snowflake, a sneeze, a Santa hat and a greeting. Tap to swat once, hold for the zoomies. By Ren Wang.">
+  <link rel="canonical" href="https://pangmaowang.github.io/ren-wang-portfolio/lab/paper-cat/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ren Wang · Lab">
+  <meta property="og:url" content="https://pangmaowang.github.io/ren-wang-portfolio/lab/paper-cat/">
+  <meta property="og:title" content="Paper Cat Flipbook · Merry Christmas">
+  <meta property="og:description" content="My cat pulls the toilet paper off the roll every single day, so for Christmas I gave her something to read. Every sheet carries one frame of a hand-drawn flipbook: a snowflake, a sneeze, a Santa hat and a greeting. Tap to swat once, hold for the zoomies. By Ren Wang.">
+  <meta property="og:image" content="https://pangmaowang.github.io/ren-wang-portfolio/lab/paper-cat/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Paper Cat Flipbook · Merry Christmas">
+  <meta name="twitter:description" content="My cat pulls the toilet paper off the roll every single day, so for Christmas I gave her something to read. Every sheet carries one frame of a hand-drawn flipbook: a snowflake, a sneeze, a Santa hat and a greeting. Tap to swat once, hold for the zoomies. By Ren Wang.">
+  <meta name="twitter:image" content="https://pangmaowang.github.io/ren-wang-portfolio/lab/paper-cat/og.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <style>
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #203a2b;
+}
+
+#scene {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tally,
+.hint {
+  position: fixed;
+  font-family: "Patrick Hand", "Comic Sans MS", cursive;
+  color: #f6ecd6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  user-select: none;
+  margin: 0;
+}
+
+.tally {
+  top: 58px;
+  right: 18px;
+  text-align: right;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+}
+
+.tally span {
+  display: inline-block;
+  min-width: 2ch;
+  color: #ffd76a;
+}
+
+.hint {
+  top: 86px;
+  right: 18px;
+  text-align: right;
+  font-size: 17px;
+  opacity: 0.75;
+}
+
+/* on tall, narrow screens the lights run along the top, so the words go to the floor */
+@media (max-aspect-ratio: 3/4) {
+  .tally,
+  .hint {
+    top: auto;
+    right: 0;
+    left: 0;
+    text-align: center;
+  }
+
+  .tally {
+    bottom: 44px;
+  }
+
+  .hint {
+    bottom: 18px;
+  }
+}
+
+/* inside the portfolio's viewer and previews the page is a picture: no counter, no hint */
+.embed .tally,
+.embed .hint {
+  display: none;
+}
+  </style>
+</head>
+<body>
+<canvas
+  id="scene"
+  role="img"
+  aria-label="An orange cat pawing a roll of toilet paper; each sheet carries one frame of a hand-drawn flipbook"
+></canvas>
+
+<div class="tally" aria-live="polite">sheets lost: <span id="lost">0</span></div>
+<p class="hint">tap to swat · hold for the zoomies</p>
+
+<script>
+/*
+  Paper Cat Flipbook
+
+  A cat pulls toilet paper off the roll, one sheet per swat. Every sheet carries one frame
+  of a little hand-drawn flipbook, so the faster she swats, the faster it plays.
+  Tap to swat once, hold for the zoomies. Left alone, she helps herself.
+
+  The file reads top to bottom:
+    1. settings          5. manga effects
+    2. small helpers     6. the room
+    3. the flipbook      7. the paper
+    4. the cat           8. behaviour, input and the main loop
+*/
+
+// ===========================================================================
+// 1. Settings
+// ===========================================================================
+
+// Everything in the scene is laid out on a 600 x 900 stage, scaled to fit the window.
+const STAGE = { width: 600, height: 900, floor: 820 };
+
+const SHEET = { width: 140, height: 120 };
+
+const ROLL = {
+  x: 210,
+  y: 120,
+  halfLength: 84,
+  fullRadius: 58,
+  emptyRadius: 30,
+  sheetsPerRoll: 240,
+};
+
+const STRIP = {
+  left: ROLL.x - SHEET.width / 2,
+  tip: 600, // the bottom edge of the hanging paper, at rest
+};
+
+const CAT = {
+  x: 424,
+  y: 828,
+  scale: 0.92,
+  pawAtRest: { x: -18, y: -12 }, // in the cat's own units, see drawCat()
+};
+
+// where the paw catches the paper
+const HOOK = { x: 272, y: STRIP.tip - 2 };
+
+const SWAT = {
+  // a swat is split into reaching up, pulling down and letting go, as fractions of its time
+  reachUntil: 0.38,
+  pullUntil: 0.82,
+  singleMs: 480,
+};
+
+const ZOOMIES = { firstGapMs: 420, fastestGapMs: 62, speedUp: 0.85, fullAfterSwats: 8 };
+
+const AUTOPLAY = { idleMs: 3500, burstChance: 0.35 };
+
+const COLORS = {
+  ink: "#1d1411",
+  fur: "#f4a24a",
+  furShade: "#dc7a2b",
+  furDeep: "#b85f1f",
+  cream: "#fff3e0",
+  pink: "#ef8f9b",
+  earPink: "#f7b7b3",
+  blush: "rgba(255, 125, 140, 0.42)",
+  red: "#d9434b",
+  green: "#2f7a4b",
+  gold: "#f2c443",
+  snow: "#4a90c2",
+  pencil: "#3b2a22",
+  paper: "#fbf8f1",
+  wall: "#2a4a37",
+  floor: "#6a4733",
+  baseboard: "#e9e1d2",
+  mat: "#b8343c",
+  stitch: "#f3ead8",
+};
+
+const BULB_COLORS = ["#ffd98a", "#ff6b5a", "#ffe4a8", "#ffcf70", "#86d49a"];
+
+const FONTS = {
+  hand: '"Patrick Hand", "Comic Sans MS", cursive',
+  sfx: '"Dela Gothic One", "Hiragino Sans", "Noto Sans CJK JP", sans-serif',
+};
+
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ===========================================================================
+// 2. Small helpers
+// ===========================================================================
+
+const TAU = Math.PI * 2;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const easeInOut = (t) => 0.5 - Math.cos(Math.PI * t) / 2;
+
+// a repeatable random sequence, so a sheet looks the same every time it is drawn
+function seededRandom(seed) {
+  return function () {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function ellipse(g, x, y, rx, ry, rotation = 0) {
+  g.beginPath();
+  g.ellipse(x, y, rx, ry, rotation, 0, TAU);
+}
+
+function circle(g, x, y, r) {
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+}
+
+function line(g, x1, y1, x2, y2) {
+  g.beginPath();
+  g.moveTo(x1, y1);
+  g.lineTo(x2, y2);
+  g.stroke();
+}
+
+function withAlpha(hex, alpha) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+// ===========================================================================
+// 3. The flipbook
+// ===========================================================================
+// One frame per sheet. A snowflake lands on the cat's nose, she sneezes, the sneeze shakes
+// a Santa hat loose onto her head, and then the greeting is written out a letter at a time.
+//
+// A frame may set:
+//   eyes     open | blink | wide | cross | squint | tight | happy | wink
+//   look     [x, y] where the pupils point
+//   mouth    w | smile | o | open | wide
+//   tilt, squash   for the head
+//   flake    [x, y] a snowflake, in sheet units
+//   hat      { y, x, tilt } a Santa hat; y = 52 sits on the head
+//   caption  a word beside the face;  sneeze  the burst of a sneeze
+//   blush, wrinkle, heart, sparkle
+//   letters  how much of the greeting is written;  room  0..1 how far the face has moved
+//            aside to make room for it
+
+const GREETING = ["Merry", "Christmas!"];
+
+const STORY = buildStory();
+
+function buildStory() {
+  const story = [
+    { eyes: "open", mouth: "w" },
+    { eyes: "blink", mouth: "w" },
+    { eyes: "open", look: [1, -1.6], mouth: "w" },
+    { eyes: "open", look: [1.6, -2], mouth: "w", flake: [104, 14] },
+    { eyes: "open", look: [1.4, -1.8], mouth: "w", flake: [96, 28] },
+    { eyes: "open", look: [1, -1], mouth: "o", flake: [88, 42] },
+    { eyes: "open", look: [0.4, 0], mouth: "o", flake: [80, 56] },
+    { eyes: "cross", mouth: "o", flake: [74, 68] },
+    { eyes: "cross", mouth: "w", flake: [70, 79] },
+    { eyes: "squint", mouth: "w", flake: [70, 79], wrinkle: true },
+    { eyes: "tight", mouth: "open", flake: [70, 79], tilt: -0.1, caption: "ah-" },
+    { eyes: "tight", mouth: "open", flake: [70, 79], tilt: -0.18, caption: "aah-" },
+    { eyes: "tight", mouth: "wide", tilt: 0.14, squash: 0.92, sneeze: true, caption: "CHOO!" },
+    { eyes: "wide", mouth: "o", hat: { y: -4 } },
+    { eyes: "wide", look: [0, -1.6], mouth: "o", hat: { y: 22 } },
+    { eyes: "tight", mouth: "w", hat: { y: 52 }, squash: 0.88 },
+  ];
+
+  // the greeting, one letter per sheet, with the eyes reading along
+  const [first, second] = GREETING;
+  const total = first.length + second.length;
+  for (let n = 1; n <= total; n++) {
+    const along = n <= first.length ? n / first.length : (n - first.length) / second.length;
+    story.push({
+      eyes: "open",
+      look: [lerp(-1.6, 1.6, along), -1.4],
+      mouth: "smile",
+      hat: { y: 49 },
+      blush: true,
+      letters: n,
+      room: Math.min(1, n / 2),
+    });
+  }
+  story.push({
+    eyes: "wink",
+    mouth: "smile",
+    hat: { y: 49, tilt: -0.08 },
+    blush: true,
+    letters: total,
+    room: 1,
+    heart: true,
+    sparkle: true,
+  });
+  return story;
+}
+
+// Draws one sheet's picture in sheet units (140 x 120) on a transparent background.
+// The variant changes the small wobbles, so neighbouring sheets look drawn by hand.
+function drawSheetArt(g, frameIndex, variant) {
+  const frame = STORY[frameIndex];
+  const random = seededRandom(frameIndex * 131 + variant * 7919 + 7);
+  const wobble = (amount = 0.6) => (random() - 0.5) * 2 * amount;
+
+  drawQuilting(g);
+
+  g.lineCap = "round";
+  g.lineJoin = "round";
+
+  // the face sits in the middle, or smaller and lower once the greeting needs the room
+  const room = frame.room || 0;
+  const size = lerp(1, 0.7, room);
+  const cx = 70 + wobble(1);
+  const cy = lerp(72, 92, room) + wobble(1);
+
+  g.save();
+  g.translate(cx, cy);
+  g.scale(size, size);
+  drawDoodleFace(g, frame, wobble);
+  if (frame.hat) drawSantaHat(g, frame.hat.x || 0, frame.hat.y - 72, frame.hat.tilt || 0, wobble);
+  g.restore();
+
+  if (frame.flake) drawSnowflake(g, frame.flake[0] + wobble(0.5), frame.flake[1] + wobble(0.5), wobble);
+  if (frame.sneeze) drawSneeze(g, cx, cy, wobble);
+  if (frame.caption) drawCaption(g, frame.caption, frame.sneeze);
+  if (frame.letters) drawGreeting(g, frame.letters, wobble);
+  if (frame.heart) drawHeart(g, 116, 70);
+  if (frame.sparkle) {
+    g.fillStyle = "#e3a92b";
+    drawSparkle(g, 22, 66, 4.5);
+    drawSparkle(g, 118, 96, 3.5);
+    drawSparkle(g, 28, 100, 3);
+  }
+
+  // a page number, like a real flipbook
+  g.fillStyle = withAlpha(COLORS.pencil, 0.4);
+  g.font = `11px ${FONTS.hand}`;
+  g.fillText(String(frameIndex + 1), SHEET.width - 15, SHEET.height - 8);
+}
+
+function drawQuilting(g) {
+  g.fillStyle = "rgba(170, 150, 120, 0.12)";
+  for (let y = 10; y < SHEET.height; y += 14) {
+    for (let x = (y / 14) % 2 ? 10 : 17; x < SHEET.width; x += 14) {
+      circle(g, x, y, 1.1);
+      g.fill();
+    }
+  }
+}
+
+function drawDoodleFace(g, frame, wobble) {
+  g.save();
+  // tilt and squash around the chin
+  g.translate(0, 24);
+  g.rotate((frame.tilt || 0) + wobble(0.025));
+  g.scale(1, frame.squash || 1);
+  g.translate(0, -24);
+
+  g.strokeStyle = COLORS.pencil;
+  g.fillStyle = COLORS.pencil;
+  g.lineWidth = 2.5;
+
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * 33, -10);
+    g.quadraticCurveTo(side * (37 + wobble()), -32, side * 30, -38 + wobble());
+    g.quadraticCurveTo(side * 26, -41, side * 21, -37);
+    g.quadraticCurveTo(side * 16, -31, side * 11, -26);
+    g.stroke();
+  }
+
+  g.beginPath();
+  g.moveTo(0, -27);
+  g.bezierCurveTo(23 + wobble(), -27, 37, -14, 37, 3);
+  g.bezierCurveTo(37, 19, 22, 28 + wobble(), 0, 28);
+  g.bezierCurveTo(-22, 28 + wobble(), -37, 19, -37, 3);
+  g.bezierCurveTo(-37, -14, -23 + wobble(), -27, 0, -27);
+  g.stroke();
+
+  // three stripes on the forehead
+  g.lineWidth = 1.8;
+  for (const x of [-5, 0, 5]) line(g, x * 1.1, -24, x, -18);
+
+  g.fillStyle = frame.blush ? "rgba(240, 110, 130, 0.55)" : "rgba(240, 110, 130, 0.28)";
+  for (const side of [-1, 1]) {
+    ellipse(g, side * 22, 12, 5.5, 3.2);
+    g.fill();
+  }
+
+  const look = frame.look || [0, 0];
+  for (const side of [-1, 1]) {
+    const kind = frame.eyes === "wink" ? (side < 0 ? "happy" : "open") : frame.eyes;
+    g.fillStyle = COLORS.pencil;
+    g.lineWidth = 2.4;
+    DOODLE_EYES[kind](g, side * 13, 3, side, look);
+  }
+
+  // nose
+  g.fillStyle = COLORS.red;
+  g.beginPath();
+  g.moveTo(-3, 10);
+  g.quadraticCurveTo(0, 9, 3, 10);
+  g.lineTo(0, 13);
+  g.closePath();
+  g.fill();
+
+  if (frame.wrinkle) {
+    g.lineWidth = 1.4;
+    for (const side of [-1, 1]) line(g, side * 3, 6, side * 6.5, 4.5);
+  }
+
+  g.fillStyle = COLORS.pencil;
+  g.lineWidth = 2;
+  DOODLE_MOUTHS[frame.mouth](g);
+
+  g.lineWidth = 1.4;
+  for (const side of [-1, 1]) {
+    line(g, side * 31, 8, side * 45 + wobble(), 5 + wobble());
+    line(g, side * 31, 13, side * 44 + wobble(), 16 + wobble());
+  }
+  g.restore();
+}
+
+// Each draws one eye centred on (x, y); side is -1 for the left eye and 1 for the right.
+const DOODLE_EYES = {
+  open(g, x, y, side, [lx, ly]) {
+    ellipse(g, x + lx, y + ly, 4.6, 5.6);
+    g.fill();
+    g.fillStyle = COLORS.paper;
+    circle(g, x + lx + 1.6, y + ly - 2, 1.7);
+    g.fill();
+  },
+  wide(g, x, y, side, [lx, ly]) {
+    ellipse(g, x, y - 1, 6, 7);
+    g.stroke();
+    circle(g, x + lx * 0.8, y + ly * 0.8, 2.6);
+    g.fill();
+  },
+  cross(g, x, y, side) {
+    ellipse(g, x, y, 5.6, 6.4);
+    g.stroke();
+    circle(g, x - side * 2.6, y + 1.6, 2.5);
+    g.fill();
+  },
+  blink(g, x, y) {
+    g.beginPath();
+    g.moveTo(x - 5, y);
+    g.quadraticCurveTo(x, y + 4, x + 5, y);
+    g.stroke();
+  },
+  squint(g, x, y) {
+    line(g, x - 5, y, x + 5, y);
+  },
+  tight(g, x, y, side) {
+    g.beginPath();
+    g.moveTo(x - side * 4.5, y - 4);
+    g.lineTo(x + side * 2.5, y);
+    g.lineTo(x - side * 4.5, y + 4);
+    g.stroke();
+  },
+  happy(g, x, y) {
+    g.beginPath();
+    g.moveTo(x - 5.5, y + 2);
+    g.quadraticCurveTo(x, y - 5, x + 5.5, y + 2);
+    g.stroke();
+  },
+};
+
+const DOODLE_MOUTHS = {
+  w: (g) => drawCatMouth(g, 5, 3.6),
+  smile: (g) => drawCatMouth(g, 6.5, 5),
+  o(g) {
+    ellipse(g, 0, 17, 2.4, 2.8);
+    g.stroke();
+  },
+  open: (g) => drawOpenMouth(g, 4, 4.6, 18),
+  wide: (g) => drawOpenMouth(g, 7, 7.5, 19),
+};
+
+// the little "w" under a cat's nose
+function drawCatMouth(g, width, depth) {
+  g.beginPath();
+  g.moveTo(-width, 14);
+  g.quadraticCurveTo(-width / 2, 14 + depth, 0, 13.5);
+  g.quadraticCurveTo(width / 2, 14 + depth, width, 14);
+  g.stroke();
+}
+
+function drawOpenMouth(g, rx, ry, y) {
+  ellipse(g, 0, y, rx, ry);
+  g.fill();
+  g.fillStyle = "#e77a86";
+  ellipse(g, 0, y + ry * 0.55, rx * 0.6, ry * 0.32);
+  g.fill();
+}
+
+function drawSnowflake(g, x, y, wobble, scale = 1) {
+  g.save();
+  g.translate(x, y);
+  g.scale(scale, scale);
+  g.strokeStyle = COLORS.snow;
+  g.lineWidth = 1.7;
+  for (let i = 0; i < 3; i++) {
+    g.rotate(Math.PI / 3);
+    line(g, -5.5 + wobble(0.3), 0, 5.5 + wobble(0.3), 0);
+  }
+  g.restore();
+}
+
+function drawSneeze(g, cx, cy, wobble) {
+  g.strokeStyle = COLORS.snow;
+  g.lineWidth = 1.6;
+  for (let i = 0; i < 6; i++) {
+    const a = -0.4 + i * 0.3;
+    line(
+      g,
+      cx - 14 + Math.cos(a) * 26,
+      cy + 34 + Math.sin(a) * 6,
+      cx - 14 + Math.cos(a) * 38,
+      cy + 38 + Math.sin(a) * 12,
+    );
+  }
+  // the snowflake, blown away
+  drawSnowflake(g, 124, 100, wobble, 0.6);
+}
+
+function drawCaption(g, text, loud) {
+  g.save();
+  g.fillStyle = loud ? COLORS.red : COLORS.pencil;
+  g.font = `${loud ? 22 : 16}px ${FONTS.hand}`;
+  g.translate(loud ? 62 : 94, 22);
+  g.rotate(loud ? 0.12 : -0.08);
+  g.fillText(text, 0, 0);
+  g.restore();
+}
+
+function drawSantaHat(g, x, y, tilt, wobble) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(tilt);
+  g.lineWidth = 2.2;
+  g.strokeStyle = COLORS.pencil;
+
+  g.fillStyle = COLORS.red;
+  g.beginPath();
+  g.moveTo(-24, -2);
+  g.quadraticCurveTo(-8 + wobble(), -36, 14, -34 + wobble());
+  g.quadraticCurveTo(26, -32, 30, -18 + wobble());
+  g.quadraticCurveTo(14, -22, 22, -2);
+  g.closePath();
+  g.fill();
+  g.stroke();
+
+  g.fillStyle = COLORS.paper;
+  g.beginPath();
+  g.roundRect(-28, -5, 56, 10, 5);
+  g.fill();
+  g.stroke();
+  circle(g, 31, -16, 5);
+  g.fill();
+  g.stroke();
+  g.restore();
+}
+
+// "Merry" in red over "Christmas!" in green, written out to the n-th letter
+function drawGreeting(g, letters, wobble) {
+  g.font = `19px ${FONTS.hand}`;
+  const colors = [COLORS.red, COLORS.green];
+  let left = letters;
+  GREETING.forEach((text, row) => {
+    const shown = text.slice(0, Math.max(0, left));
+    left -= text.length;
+    if (!shown) return;
+    // start where the whole word would start, so it doesn't slide as it grows
+    const x = 70 - g.measureText(text).width / 2;
+    g.save();
+    g.fillStyle = colors[row];
+    g.translate(x + wobble(0.4), 22 + row * 19 + wobble(0.4));
+    g.rotate(-0.03 + row * 0.03);
+    g.fillText(shown, 0, 0);
+    g.restore();
+  });
+}
+
+function drawHeart(g, x, y) {
+  g.save();
+  g.fillStyle = COLORS.red;
+  g.translate(x, y);
+  g.rotate(0.2);
+  g.beginPath();
+  g.moveTo(0, 4);
+  g.bezierCurveTo(-8, -2, -4, -9, 0, -4);
+  g.bezierCurveTo(4, -9, 8, -2, 0, 4);
+  g.fill();
+  g.restore();
+}
+
+function drawSparkle(g, x, y, r) {
+  g.beginPath();
+  g.moveTo(x, y - r);
+  g.quadraticCurveTo(x, y, x + r, y);
+  g.quadraticCurveTo(x, y, x, y + r);
+  g.quadraticCurveTo(x, y, x - r, y);
+  g.quadraticCurveTo(x, y, x, y - r);
+  g.fill();
+}
+
+// ===========================================================================
+// 4. The cat
+// ===========================================================================
+// Drawn like a manga panel: heavy outlines, hard-edged shadows, a little hatching.
+// She sits three-quarters on, facing left toward the paper. Her origin is the floor under
+// her, and she is about 330 units tall.
+//
+// pose: look [x, y] in -1..1, blink 0..1, tilt (head), lean (body), excite 0..1,
+//       reach { x, y, claws } for the far front paw, or null when it rests on the floor,
+//       tail -1..1 for the swish
+
+function drawCat(g, pose) {
+  const calm = !pose.reach && pose.excite < 0.4;
+  g.save();
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.rotate(pose.lean);
+
+  drawTail(g, calm, pose.tail, pose.excite);
+  // the far front leg grows from behind the body, so draw it first
+  drawFrontLeg(g, { x: -14, y: -118 }, pose.reach, true);
+  drawBody(g);
+  drawCollar(g);
+  drawFrontLeg(g, { x: -42, y: -112 }, null, false);
+  drawHead(g, pose);
+  g.restore();
+}
+
+function catBodyPath() {
+  const p = new Path2D();
+  p.moveTo(-46, -150);
+  p.bezierCurveTo(-76, -124, -76, -48, -58, -6); // chest
+  p.lineTo(44, -4);
+  p.bezierCurveTo(116, -6, 120, -96, 70, -124); // the folded back leg
+  p.bezierCurveTo(34, -150, -12, -166, -46, -150); // the back
+  p.closePath();
+  return p;
+}
+
+function catHeadPath() {
+  const p = new Path2D();
+  p.moveTo(0, -78);
+  p.bezierCurveTo(60, -78, 98, -48, 98, 2);
+  p.bezierCurveTo(98, 16, 99, 26, 101, 34);
+  // a tuft of cheek fur either side
+  p.lineTo(112, 40);
+  p.lineTo(97, 47);
+  p.lineTo(106, 57);
+  p.lineTo(88, 61);
+  p.bezierCurveTo(66, 72, 34, 76, 0, 76);
+  p.bezierCurveTo(-34, 76, -66, 72, -88, 61);
+  p.lineTo(-106, 57);
+  p.lineTo(-97, 47);
+  p.lineTo(-112, 40);
+  p.lineTo(-101, 34);
+  p.bezierCurveTo(-99, 26, -98, 16, -98, 2);
+  p.bezierCurveTo(-98, -48, -60, -78, 0, -78);
+  p.closePath();
+  return p;
+}
+
+// short parallel strokes filling an ellipse, for the darkest shadow
+function hatch(g, cx, cy, rx, ry, gap = 7, length = 9) {
+  g.save();
+  g.strokeStyle = withAlpha(COLORS.ink, 0.55);
+  g.lineWidth = 1.8;
+  for (let y = cy - ry; y <= cy + ry; y += gap) {
+    for (let x = cx - rx; x <= cx + rx; x += gap) {
+      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
+      if (d > 1) continue;
+      const l = length * (1 - d * 0.6);
+      line(g, x - l * 0.4, y + l * 0.5, x + l * 0.4, y - l * 0.5);
+    }
+  }
+  g.restore();
+}
+
+function drawTail(g, calm, swish, excite) {
+  const sway = swish * (10 + excite * 20);
+  const trace = () => {
+    g.beginPath();
+    g.moveTo(84, -24);
+    if (calm) {
+      // resting along the floor, the tip curled up
+      g.bezierCurveTo(140, -14, 168, -30, 166 + sway * 0.4, -70);
+      g.quadraticCurveTo(164 + sway, -96, 146 + sway * 1.1, -92);
+    } else {
+      g.bezierCurveTo(150, -30, 160, -110, 132 + sway * 0.5, -158);
+      g.quadraticCurveTo(120 + sway, -180, 102 + sway * 1.2, -172);
+    }
+  };
+  // outline, fur, then rings
+  for (const [color, width, dash] of [
+    [COLORS.ink, 36, []],
+    [COLORS.fur, 25, []],
+    [COLORS.furDeep, 25, [9, 20]],
+  ]) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.setLineDash(dash);
+    g.lineDashOffset = -4;
+    trace();
+    g.stroke();
+  }
+  g.setLineDash([]);
+}
+
+function drawFrontLeg(g, shoulder, reach, far) {
+  const paw = reach || { x: shoulder.x - 4, y: -12 };
+  // a raised leg swings out below the cheek before it rises to the paw
+  const lift = reach ? clamp((shoulder.y - paw.y + 60) / 120, 0, 1) : 0;
+  const bendX = reach ? lerp(shoulder.x, paw.x, 0.75) - 10 * lift : (shoulder.x + paw.x) / 2;
+  const bendY = reach ? lerp(shoulder.y, paw.y, 0.12) + 20 * lift : (shoulder.y + paw.y) / 2;
+  const trace = (dx = 0, dy = 0) => {
+    g.beginPath();
+    g.moveTo(shoulder.x + dx, shoulder.y + dy);
+    g.quadraticCurveTo(bendX + dx, bendY + dy, paw.x + dx, paw.y + dy);
+  };
+
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 40;
+  trace();
+  g.stroke();
+  g.strokeStyle = far && !reach ? COLORS.furShade : COLORS.fur;
+  g.lineWidth = 30;
+  g.stroke();
+  g.strokeStyle = withAlpha(COLORS.furDeep, 0.6);
+  g.lineWidth = 8;
+  trace(10, 8);
+  g.stroke();
+
+  g.save();
+  g.translate(paw.x, paw.y);
+  if (reach) drawRaisedPaw(g, reach.claws);
+  else drawRestingPaw(g);
+  g.restore();
+}
+
+function drawRestingPaw(g) {
+  g.fillStyle = COLORS.cream;
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 4.5;
+  ellipse(g, -4, 2, 23, 13);
+  g.fill();
+  g.stroke();
+  g.lineWidth = 2.5;
+  line(g, -11, 6, -11, 13);
+  line(g, -2, 6, -2, 13);
+}
+
+function drawRaisedPaw(g, claws) {
+  g.fillStyle = COLORS.cream;
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 4.5;
+  circle(g, 0, 0, 21);
+  g.fill();
+  g.stroke();
+
+  // toe beans
+  g.fillStyle = COLORS.pink;
+  ellipse(g, 0, 5, 8.5, 6.5);
+  g.fill();
+  for (const toe of [-1, 0, 1]) {
+    ellipse(g, toe * 9, -7 + Math.abs(toe) * 2.5, 3.6, 4.2);
+    g.fill();
+  }
+
+  if (!claws) return;
+  g.fillStyle = "#fffaf0";
+  g.lineWidth = 2;
+  for (const toe of [-1, 0, 1]) {
+    const x = toe * 9;
+    g.beginPath();
+    g.moveTo(x - 3, -16);
+    g.quadraticCurveTo(x + toe, -28, x - 7, -27);
+    g.quadraticCurveTo(x - toe - 4, -22, x + 3, -16);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+}
+
+function drawBody(g) {
+  const body = catBodyPath();
+  g.fillStyle = COLORS.fur;
+  g.fill(body);
+
+  g.save();
+  g.clip(body);
+  // shadow on the back, away from the light
+  g.fillStyle = COLORS.furShade;
+  ellipse(g, 84, -48, 70, 112, -0.2);
+  g.fill();
+  // chest
+  g.fillStyle = COLORS.cream;
+  ellipse(g, -44, -88, 26, 54, 0.12);
+  g.fill();
+  // the head's shadow across the chest
+  g.fillStyle = withAlpha(COLORS.furDeep, 0.85);
+  ellipse(g, -8, -152, 92, 30);
+  g.fill();
+  // stripes along the back
+  g.strokeStyle = COLORS.furDeep;
+  g.lineWidth = 7;
+  for (const [x1, y1, cx, cy, x2, y2] of [
+    [40, -130, 58, -124, 66, -110],
+    [72, -102, 88, -96, 94, -80],
+    [86, -62, 100, -54, 102, -38],
+  ]) {
+    g.beginPath();
+    g.moveTo(x1, y1);
+    g.quadraticCurveTo(cx, cy, x2, y2);
+    g.stroke();
+  }
+  hatch(g, 104, -50, 22, 46);
+  g.restore();
+
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 6;
+  g.stroke(body);
+
+  // the line of the folded back leg, and its paw peeking out
+  g.lineWidth = 3.5;
+  g.beginPath();
+  g.moveTo(4, -6);
+  g.bezierCurveTo(2, -60, 40, -98, 92, -84);
+  g.stroke();
+  g.fillStyle = COLORS.cream;
+  g.lineWidth = 4;
+  g.beginPath();
+  g.ellipse(28, -6, 26, 11, 0, Math.PI, 0);
+  g.fill();
+  g.stroke();
+}
+
+function drawCollar(g) {
+  g.strokeStyle = COLORS.red;
+  g.lineWidth = 10;
+  g.beginPath();
+  g.moveTo(-62, -146);
+  g.quadraticCurveTo(-18, -122, 34, -150);
+  g.stroke();
+
+  g.fillStyle = COLORS.gold;
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 3;
+  circle(g, -22, -124, 11);
+  g.fill();
+  g.stroke();
+  g.fillStyle = "#fff6c8";
+  circle(g, -26, -128, 3);
+  g.fill();
+}
+
+function drawHead(g, pose) {
+  g.save();
+  g.translate(-14, -214);
+  g.rotate(pose.tilt);
+
+  drawEar(g, -1, pose.excite);
+  drawEar(g, 1, pose.excite);
+
+  const head = catHeadPath();
+  g.fillStyle = COLORS.furShade;
+  g.fill(head);
+  g.save();
+  g.clip(head);
+  // lit from the upper left, leaving a crescent of shadow on the right
+  g.fillStyle = COLORS.fur;
+  ellipse(g, -24, -10, 108, 90);
+  g.fill();
+  hatch(g, 94, 30, 16, 30, 6, 8);
+  g.restore();
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 6;
+  g.stroke(head);
+
+  // the face is turned a little toward the paper
+  g.translate(-12, 0);
+  drawForeheadStripes(g);
+  drawCheeks(g);
+  drawEyes(g, pose);
+  drawNoseAndMouth(g, pose.excite);
+  drawWhiskers(g);
+  g.restore();
+}
+
+function drawEar(g, side, excite) {
+  const w = side < 0 ? 1 : 0.9; // the far ear is a little narrower
+  g.save();
+  g.translate(side * 4, 0);
+  g.rotate(side * (0.02 - excite * 0.06)); // ears flatten out a touch when she's worked up
+
+  g.beginPath();
+  g.moveTo(side * 92 * w, -14);
+  g.quadraticCurveTo(side * 100 * w, -76, side * 84 * w, -104);
+  g.quadraticCurveTo(side * 78 * w, -114, side * 66 * w, -106);
+  g.quadraticCurveTo(side * 44 * w, -86, side * 24 * w, -72);
+  g.closePath();
+  g.fillStyle = side > 0 ? COLORS.furShade : COLORS.fur;
+  g.fill();
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 5;
+  g.stroke();
+
+  g.fillStyle = COLORS.earPink;
+  g.beginPath();
+  g.moveTo(side * 78 * w, -36);
+  g.quadraticCurveTo(side * 82 * w, -78, side * 74 * w, -94);
+  g.quadraticCurveTo(side * 56 * w, -80, side * 40 * w, -68);
+  g.closePath();
+  g.fill();
+
+  g.fillStyle = "rgba(160, 70, 60, 0.35)";
+  g.beginPath();
+  g.moveTo(side * 78 * w, -36);
+  g.quadraticCurveTo(side * 82 * w, -78, side * 74 * w, -94);
+  g.quadraticCurveTo(side * 72 * w, -60, side * 64 * w, -40);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+
+function drawForeheadStripes(g) {
+  g.strokeStyle = COLORS.furDeep;
+  g.lineWidth = 7;
+  line(g, -17, -72, -13, -50);
+  line(g, 0, -76, 0, -52);
+  line(g, 17, -72, 13, -50);
+}
+
+function drawCheeks(g) {
+  g.fillStyle = COLORS.cream;
+  for (const side of [-1, 1]) {
+    ellipse(g, side * 13, 42, 18, 14);
+    g.fill();
+  }
+  g.fillStyle = COLORS.blush;
+  for (const side of [-1, 1]) {
+    ellipse(g, side * 58, 34, 15, 9);
+    g.fill();
+  }
+  // blush drawn as little slanted strokes, manga style
+  g.strokeStyle = "rgba(200, 60, 80, 0.55)";
+  g.lineWidth = 2;
+  for (const side of [-1, 1]) {
+    for (const dx of [-6, 0, 6]) line(g, side * 58 + dx - 3, 39, side * 58 + dx + 3, 29);
+  }
+}
+
+function drawEyes(g, pose) {
+  const [lx, ly] = pose.look;
+  const open = 1 - pose.blink;
+  for (const side of [-1, 1]) {
+    g.save();
+    g.translate(side * 36 + lx * 4, 8 + ly * 4);
+    if (open < 0.15) {
+      g.strokeStyle = COLORS.ink;
+      g.lineWidth = 5;
+      g.beginPath();
+      g.moveTo(-14, 0);
+      g.quadraticCurveTo(0, 9, 14, 0);
+      g.stroke();
+    } else {
+      g.scale(side > 0 ? 0.9 : 1, 1); // the far eye is a touch narrower
+      drawEyeball(g, open, pose.excite, lx, ly);
+      drawLashLine(g, side, open, pose.excite);
+    }
+    g.restore();
+  }
+}
+
+function drawEyeball(g, open, excite, lx, ly) {
+  g.save();
+  g.scale(1, open);
+  g.fillStyle = "#1a100b";
+  ellipse(g, 0, 0, 18 + excite * 2, 20 + excite * 2);
+  g.fill();
+  // warm light reflected low in the eye
+  g.fillStyle = "#6b3a1c";
+  g.beginPath();
+  g.ellipse(0, 9, 12, 7, 0, 0, Math.PI);
+  g.fill();
+  g.fillStyle = "#fff";
+  circle(g, 6 + lx * 3, -8 + ly * 2, 7);
+  g.fill();
+  circle(g, -7 + lx * 2, 8 + ly, 3);
+  g.fill();
+  g.restore();
+}
+
+// a heavy line along the top of the eye; its inner end drops when she means business
+function drawLashLine(g, side, open, excite) {
+  const drop = excite * 6;
+  const rim = (20 + excite * 2) * open + 1;
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 5.5;
+  g.beginPath();
+  g.moveTo(-19, -rim * 0.3 + (side > 0 ? drop : 0));
+  g.quadraticCurveTo(0, -rim * 1.7 + drop * 0.5, 19, -rim * 0.3 + (side < 0 ? drop : 0));
+  g.stroke();
+}
+
+function drawNoseAndMouth(g, excite) {
+  g.fillStyle = COLORS.pink;
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(-8, 28);
+  g.quadraticCurveTo(0, 24, 8, 28);
+  g.quadraticCurveTo(4, 35, 0, 37);
+  g.quadraticCurveTo(-4, 35, -8, 28);
+  g.fill();
+  g.stroke();
+
+  g.lineWidth = 3.5;
+  g.beginPath();
+  g.moveTo(-12, 42);
+  g.quadraticCurveTo(-6, 50, 0, 40);
+  g.quadraticCurveTo(6, 50, 12, 42);
+  g.stroke();
+
+  if (excite <= 0.5) return;
+  // mouth open, one little fang showing
+  g.fillStyle = "#8f2f37";
+  ellipse(g, 0, 51, 7, 4 + excite * 4);
+  g.fill();
+  g.stroke();
+  g.fillStyle = "#fff";
+  g.beginPath();
+  g.moveTo(-5, 46);
+  g.lineTo(-2, 46);
+  g.lineTo(-3.5, 51);
+  g.closePath();
+  g.fill();
+}
+
+function drawWhiskers(g) {
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = 2;
+  for (const side of [-1, 1]) {
+    line(g, side * 72, 30, side * 118, 22);
+    line(g, side * 72, 38, side * 118, 38);
+    line(g, side * 72, 46, side * 118, 54);
+  }
+}
+
+// ===========================================================================
+// 5. Manga effects
+// ===========================================================================
+
+// a sound effect in heavy outlined katakana
+function drawSoundEffect(g, text, size, angle, fill = "#fff3c4") {
+  g.save();
+  g.rotate(angle);
+  g.transform(1, 0, -0.18, 1, 0, 0); // a slight forward slant
+  g.font = `900 ${size}px ${FONTS.sfx}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.lineJoin = "round";
+  g.strokeStyle = COLORS.ink;
+  g.lineWidth = size * 0.22;
+  g.strokeText(text, 0, 0);
+  g.fillStyle = fill;
+  g.fillText(text, 0, 0);
+  g.restore();
+}
+
+// focus lines: thin dark wedges reaching in from the edges toward a point
+function drawFocusLines(g, width, height, cx, cy, clearRadius, seed, alpha) {
+  const random = seededRandom(seed);
+  const far = Math.hypot(width, height);
+  g.save();
+  g.fillStyle = withAlpha(COLORS.ink, alpha);
+  for (let i = 0; i < 140; i++) {
+    const a = random() * TAU;
+    const spread = 0.004 + random() * 0.012;
+    const near = clearRadius * (0.85 + random() * 0.5);
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * near, cy + Math.sin(a) * near);
+    g.lineTo(cx + Math.cos(a - spread) * far, cy + Math.sin(a - spread) * far);
+    g.lineTo(cx + Math.cos(a + spread) * far, cy + Math.sin(a + spread) * far);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+}
+
+// ===========================================================================
+// 6. The room
+// ===========================================================================
+// The wall, floor and lights fill the whole window; everything else is drawn on the stage.
+
+function drawRoom(g, view, now, excite) {
+  const floorY = view.top + STAGE.floor * view.scale;
+  drawWallpaper(g, view, floorY);
+  drawFloor(g, view, floorY);
+  drawZoomiesLines(g, view, now, excite);
+  drawFairyLights(g, view, now);
+}
+
+function drawWallpaper(g, view, floorY) {
+  const { width, height, scale, left, top } = view;
+  g.fillStyle = COLORS.wall;
+  g.fillRect(0, 0, width, floorY);
+
+  // faint snowflakes
+  g.strokeStyle = "rgba(255, 255, 255, 0.06)";
+  g.lineWidth = Math.max(1, 1.4 * scale);
+  const step = 70 * scale;
+  const r = 6 * scale;
+  for (let y = 40 * scale, row = 0; y < floorY; y += step, row++) {
+    const shift = row % 2 ? step / 2 : 0;
+    for (let x = (left % step) - step + shift; x < width + step; x += step) {
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI) / 3;
+        line(g, x - Math.cos(a) * r, y - Math.sin(a) * r, x + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+    }
+  }
+
+  // a warm glow over the roll, darker toward the corners
+  const gx = left + 300 * scale;
+  const gy = top + 300 * scale;
+  const glow = g.createRadialGradient(gx, gy, 10 * scale, gx, gy, Math.max(width, height) * 0.8);
+  glow.addColorStop(0, "rgba(255, 214, 150, 0.18)");
+  glow.addColorStop(1, "rgba(0, 0, 0, 0.32)");
+  g.fillStyle = glow;
+  g.fillRect(0, 0, width, floorY);
+}
+
+function drawFloor(g, view, floorY) {
+  const { width, height, scale } = view;
+  g.fillStyle = COLORS.floor;
+  g.fillRect(0, floorY, width, height - floorY);
+  g.strokeStyle = "rgba(0, 0, 0, 0.18)";
+  g.lineWidth = Math.max(1, 1.5 * scale);
+  for (let y = floorY + 26 * scale; y < height; y += 30 * scale) line(g, 0, y, width, y);
+  g.fillStyle = COLORS.baseboard;
+  g.fillRect(0, floorY - 10 * scale, width, 10 * scale);
+}
+
+const focus = { seed: 1, changedAt: 0 };
+
+// the focus lines come in as the cat gets worked up, and jitter while they're there
+function drawZoomiesLines(g, view, now, excite) {
+  const alpha = clamp((excite - 0.35) / 0.5, 0, 1) * 0.5;
+  if (alpha < 0.01 || reduceMotion) return;
+  if (now - focus.changedAt > 90) {
+    focus.seed += 1;
+    focus.changedAt = now;
+  }
+  const cx = view.left + 380 * view.scale;
+  const cy = view.top + 560 * view.scale;
+  drawFocusLines(g, view.width, view.height, cx, cy, 300 * view.scale, focus.seed, alpha);
+}
+
+function drawFairyLights(g, view, now) {
+  const { width, scale, top } = view;
+  const wireTop = Math.max(8, top + 10 * scale);
+  const wireAt = (x) => wireTop + Math.sin((x / Math.max(width, 1)) * Math.PI * 2.2) ** 2 * 22 * scale;
+
+  g.strokeStyle = "#1b1b16";
+  g.lineWidth = Math.max(1, 2 * scale);
+  g.beginPath();
+  for (let x = 0; x <= width; x += 6) g.lineTo(x, wireAt(x));
+  g.stroke();
+
+  const gap = Math.max(28, 42 * scale);
+  for (let i = 0, x = gap / 2; x < width; x += gap, i++) {
+    const y = wireAt(x) + 8 * scale;
+    const color = BULB_COLORS[i % BULB_COLORS.length];
+    const twinkle = reduceMotion ? 0.8 : 0.6 + 0.4 * Math.sin(now * 0.0018 * (1 + (i % 3) * 0.37) + i * 1.7);
+
+    const halo = g.createRadialGradient(x, y, 0, x, y, 20 * scale);
+    halo.addColorStop(0, withAlpha(color, 0.5 * twinkle));
+    halo.addColorStop(1, withAlpha(color, 0));
+    g.fillStyle = halo;
+    g.fillRect(x - 20 * scale, y - 20 * scale, 40 * scale, 40 * scale);
+
+    g.fillStyle = "#2c2c24";
+    g.fillRect(x - 3 * scale, y - 9 * scale, 6 * scale, 4 * scale);
+    g.fillStyle = color;
+    ellipse(g, x, y, 4.5 * scale, 7 * scale);
+    g.fill();
+  }
+}
+
+function drawWreath(g, x, y, r) {
+  // hook and ribbon
+  g.strokeStyle = "#8a2a2f";
+  g.lineWidth = 3;
+  line(g, x, y - r - 40, x, y - r + 4);
+  g.fillStyle = "#c9ccd1";
+  circle(g, x, y - r - 42, 4);
+  g.fill();
+
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * TAU;
+    const rr = r + (i % 2 ? 4 : -4);
+    g.save();
+    g.translate(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    g.rotate(a + 0.9);
+    g.fillStyle = i % 3 ? COLORS.green : "#3f9160";
+    ellipse(g, 0, 0, 13, 6);
+    g.fill();
+    g.restore();
+  }
+
+  g.fillStyle = COLORS.red;
+  for (const a of [0.3, 1.2, 2.4, 3.6, 4.4, 5.5]) {
+    circle(g, x + Math.cos(a) * r, y + Math.sin(a) * r, 4);
+    g.fill();
+  }
+
+  // the bow
+  g.save();
+  g.translate(x, y + r);
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.quadraticCurveTo(side * 22, -16, side * 20, 4);
+    g.closePath();
+    g.fill();
+    g.beginPath();
+    g.moveTo(0, 2);
+    g.lineTo(side * 10, 22);
+    g.lineTo(side * 3, 22);
+    g.closePath();
+    g.fill();
+  }
+  circle(g, 0, 0, 5);
+  g.fill();
+  g.restore();
+}
+
+function drawMat(g) {
+  g.fillStyle = COLORS.mat;
+  ellipse(g, 430, 830, 150, 27);
+  g.fill();
+  g.strokeStyle = COLORS.stitch;
+  g.lineWidth = 3;
+  g.setLineDash([10, 7]);
+  ellipse(g, 430, 830, 138, 21);
+  g.stroke();
+  g.setLineDash([]);
+}
+
+// ===========================================================================
+// 7. The paper
+// ===========================================================================
+
+// Each sheet's picture is drawn once at screen resolution and reused.
+const sheetArt = {
+  cache: new Map(),
+  pixelsPerUnit: 1,
+
+  get(frame, variant) {
+    const key = `${frame}:${variant}`;
+    if (!this.cache.has(key)) this.cache.set(key, this.render(frame, variant));
+    return this.cache.get(key);
+  },
+
+  render(frame, variant) {
+    const k = this.pixelsPerUnit;
+    const img = document.createElement("canvas");
+    img.width = Math.ceil(SHEET.width * k);
+    img.height = Math.ceil(SHEET.height * k);
+    const g = img.getContext("2d");
+    g.scale(k, k);
+    drawSheetArt(g, frame, variant);
+    return img;
+  },
+
+  reset(pixelsPerUnit) {
+    this.pixelsPerUnit = pixelsPerUnit;
+    this.cache.clear();
+  },
+};
+
+// Sheet n carries flipbook frame n, looping, in one of four hand-drawn variants.
+function drawSheet(g, n, x, y) {
+  g.fillStyle = COLORS.paper;
+  g.fillRect(x, y, SHEET.width, SHEET.height);
+
+  const curl = g.createLinearGradient(x, 0, x + SHEET.width, 0);
+  curl.addColorStop(0, "rgba(120, 100, 70, 0.13)");
+  curl.addColorStop(0.18, "rgba(120, 100, 70, 0)");
+  curl.addColorStop(0.82, "rgba(120, 100, 70, 0)");
+  curl.addColorStop(1, "rgba(120, 100, 70, 0.16)");
+  g.fillStyle = curl;
+  g.fillRect(x, y, SHEET.width, SHEET.height);
+
+  g.drawImage(sheetArt.get(n % STORY.length, n % 4), x, y, SHEET.width, SHEET.height);
+}
+
+// how much paper is gone: whole sheets torn off, plus how far the current one is pulled (0..1)
+const paper = { torn: 0, pull: 0 };
+
+// sheet n's bottom edge, given how far the paper has been pulled
+function sheetBottom(n) {
+  return STRIP.tip + (paper.torn + paper.pull - n) * SHEET.height;
+}
+
+function drawHangingPaper(g) {
+  const top = ROLL.y;
+  const bottom = sheetBottom(paper.torn);
+
+  g.fillStyle = "rgba(0, 0, 0, 0.22)";
+  g.fillRect(STRIP.left + 7, top + 10, SHEET.width, bottom - top);
+
+  g.save();
+  g.beginPath();
+  g.rect(STRIP.left - 2, top, SHEET.width + 4, bottom - top + 1);
+  g.clip();
+  for (let n = paper.torn; sheetBottom(n) > top; n++) {
+    const y = sheetBottom(n) - SHEET.height;
+    drawSheet(g, n, STRIP.left, y);
+    // perforation
+    g.strokeStyle = "rgba(140, 120, 90, 0.45)";
+    g.lineWidth = 1;
+    g.setLineDash([3, 3]);
+    line(g, STRIP.left, y, STRIP.left + SHEET.width, y);
+    g.setLineDash([]);
+  }
+  g.restore();
+
+  // the torn edge
+  g.fillStyle = COLORS.paper;
+  g.beginPath();
+  g.moveTo(STRIP.left, bottom);
+  for (let x = 0; x <= SHEET.width; x += 7) g.lineTo(STRIP.left + x, bottom + ((x / 7) % 2 ? 2.2 : 0));
+  g.lineTo(STRIP.left + SHEET.width, bottom - 1);
+  g.lineTo(STRIP.left, bottom - 1);
+  g.fill();
+}
+
+function drawRoll(g, freshRoll) {
+  const { x, y, halfLength: half } = ROLL;
+  const used = (paper.torn % ROLL.sheetsPerRoll) / ROLL.sheetsPerRoll;
+  const r = lerp(ROLL.fullRadius, ROLL.emptyRadius, used);
+
+  // holder
+  g.fillStyle = "#c9ccd1";
+  g.strokeStyle = "#8d9299";
+  g.lineWidth = 2;
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.roundRect(x + side * (half + 14) - 8, y - 34, 16, 50, 6);
+    g.fill();
+    g.stroke();
+  }
+  g.fillStyle = "#b5b9bf";
+  g.fillRect(x - half - 10, y - 4, half * 2 + 20, 8);
+
+  g.save();
+  g.translate(x, y);
+  g.scale(1, freshRoll);
+  const shade = g.createLinearGradient(0, -r, 0, r);
+  shade.addColorStop(0, "#d9d2c3");
+  shade.addColorStop(0.35, "#fffdf7");
+  shade.addColorStop(0.6, "#f4efe4");
+  shade.addColorStop(1, "#bfb6a5");
+  g.fillStyle = shade;
+  g.beginPath();
+  g.roundRect(-half, -r, half * 2, r * 2, 8);
+  g.fill();
+
+  // embossed rings that turn as the paper comes off
+  const turned = ((paper.torn + paper.pull) * SHEET.height) / r;
+  g.strokeStyle = "rgba(150, 130, 100, 0.3)";
+  g.lineWidth = 1;
+  g.setLineDash([2, 4]);
+  for (let i = 0; i < 14; i++) {
+    const a = -turned + (i / 14) * TAU;
+    const facing = Math.cos(a);
+    if (facing <= 0.05) continue;
+    g.globalAlpha = facing;
+    line(g, -half + 6, -Math.sin(a) * r, half - 6, -Math.sin(a) * r);
+  }
+  g.globalAlpha = 1;
+  g.setLineDash([]);
+
+  g.fillStyle = "rgba(160, 145, 120, 0.35)";
+  for (const side of [-1, 1]) {
+    ellipse(g, side * (half - 3), 0, 5, r - 2);
+    g.fill();
+  }
+  g.restore();
+}
+
+// torn sheets on their way down, and the ones on the floor
+const litter = { falling: [], floor: [] };
+
+function dropSheet(n) {
+  const landX = 40 + Math.random() * 250;
+  litter.falling.push({
+    n,
+    x: ROLL.x,
+    y: STRIP.tip + SHEET.height / 2 + 20,
+    vx: (landX - ROLL.x) / 0.7,
+    vy: 140,
+    angle: 0,
+    spin: -1.5 - Math.random() * 2.5,
+    flutter: 4 + Math.random() * 4,
+    age: 0,
+    landY: 818 + Math.random() * 34,
+  });
+}
+
+function updateLitter(dt) {
+  const { falling, floor } = litter;
+  for (let i = falling.length - 1; i >= 0; i--) {
+    const s = falling[i];
+    s.age += dt;
+    s.vy = Math.min(s.vy + 900 * dt, 420);
+    s.vx *= 1 - Math.min(1, dt * 1.2);
+    s.x += (s.vx + Math.sin(s.age * 5 + s.n) * 40) * dt;
+    s.y += s.vy * dt;
+    s.angle += s.spin * dt;
+    if (s.y < s.landY) continue;
+    floor.push({ n: s.n, x: s.x, y: s.landY, angle: s.angle * 0.4 + (Math.random() - 0.5) * 0.6 });
+    if (floor.length > 60) floor.shift();
+    falling.splice(i, 1);
+  }
+}
+
+function drawFallingSheets(g) {
+  for (const s of litter.falling) {
+    // a falling sheet flips over and over, showing its blank back half the time
+    const flip = Math.cos(s.age * s.flutter);
+    g.save();
+    g.translate(s.x, s.y);
+    g.rotate(s.angle);
+    g.scale(Math.sign(flip || 1) * Math.max(0.08, Math.abs(flip)), 1);
+    g.fillStyle = COLORS.paper;
+    g.fillRect(-SHEET.width / 2, -SHEET.height / 2, SHEET.width, SHEET.height);
+    if (flip > 0) drawSheet(g, s.n, -SHEET.width / 2, -SHEET.height / 2);
+    g.restore();
+  }
+}
+
+function drawPaperPile(g) {
+  const backToFront = [...litter.floor].sort((a, b) => a.y - b.y);
+  for (const s of backToFront) {
+    g.save();
+    g.translate(s.x, s.y);
+    g.scale(0.62, 0.3); // lying flat on the floor
+    g.rotate(s.angle);
+    g.fillStyle = "rgba(0, 0, 0, 0.18)";
+    g.fillRect(-SHEET.width / 2 + 4, -SHEET.height / 2 + 6, SHEET.width, SHEET.height);
+    drawSheet(g, s.n, -SHEET.width / 2, -SHEET.height / 2);
+    g.restore();
+  }
+}
+
+// ===========================================================================
+// 8. Behaviour, input and the main loop
+// ===========================================================================
+
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+const lostCounter = document.getElementById("lost");
+
+const view = { width: 0, height: 0, scale: 1, left: 0, top: 0, dpr: 1 };
+
+const state = {
+  swat: null, // the swat in progress: { startedAt, duration, progress, torn }
+  excite: 0, // 0 calm .. 1 full zoomies
+  freshRoll: 1, // squashes a new roll as it pops into place
+  sounds: [], // sound effects on screen
+  holding: false,
+  swatsHeld: 0,
+  nextHeldSwat: 0,
+  lastTouch: -Infinity,
+  auto: { next: 1800, burst: 0, gap: 0 },
+};
+
+function fitToWindow() {
+  view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  view.width = window.innerWidth;
+  view.height = window.innerHeight;
+  canvas.width = Math.round(view.width * view.dpr);
+  canvas.height = Math.round(view.height * view.dpr);
+  view.scale = Math.min(view.width / STAGE.width, view.height / STAGE.height);
+  view.left = (view.width - STAGE.width * view.scale) / 2;
+  view.top = (view.height - STAGE.height * view.scale) / 2;
+  sheetArt.reset(view.scale * view.dpr);
+}
+
+// --- swatting ---
+
+function startSwat(now, duration) {
+  if (state.swat && !state.swat.torn) tearSheet(now);
+  state.swat = { startedAt: now, duration, progress: 0, torn: false };
+  if (state.excite > 0.55 && Math.random() < 0.35) {
+    showSound(now, "シャッ", 300 + Math.random() * 60, 470 + Math.random() * 60, 36, 0.15);
+  }
+}
+
+function updateSwat(now) {
+  const swat = state.swat;
+  if (!swat) return;
+  swat.progress = (now - swat.startedAt) / swat.duration;
+  const { reachUntil, pullUntil } = SWAT;
+  if (swat.progress >= reachUntil && swat.progress < pullUntil) {
+    paper.pull = easeInOut((swat.progress - reachUntil) / (pullUntil - reachUntil));
+  } else if (swat.progress >= pullUntil && !swat.torn) {
+    tearSheet(now);
+  }
+  if (swat.progress >= 1) state.swat = null;
+}
+
+function tearSheet(now) {
+  state.swat.torn = true;
+  dropSheet(paper.torn);
+  paper.torn += 1;
+  paper.pull = 0;
+  lostCounter.textContent = paper.torn;
+  if (paper.torn % ROLL.sheetsPerRoll === 0) state.freshRoll = 0.6;
+
+  const loud = state.excite > 0.5;
+  const x = STRIP.left + 20 + Math.random() * (SHEET.width - 40);
+  const y = STRIP.tip + 70 + Math.random() * 40;
+  showSound(now, "ビリッ", x, y, loud ? 52 : 30, (Math.random() - 0.5) * 0.5);
+  if (loud && paper.torn % 7 === 0) {
+    showSound(now, "ビリビリ", 470 + Math.random() * 40, 360 + Math.random() * 50, 34, 0.1, "#ffd0c8");
+  }
+}
+
+// one of each word on screen at a time: a new one replaces the last
+function showSound(now, text, x, y, size, angle, fill) {
+  state.sounds = state.sounds.filter((s) => s.text !== text);
+  state.sounds.push({ text, x, y, size, angle, fill, bornAt: now, life: size > 40 ? 520 : 420 });
+}
+
+// the cat is drawn in her own units; these convert between hers and the stage's
+function catToStage(p, lean) {
+  const c = Math.cos(lean);
+  const s = Math.sin(lean);
+  return { x: CAT.x + (p.x * c - p.y * s) * CAT.scale, y: CAT.y + (p.x * s + p.y * c) * CAT.scale };
+}
+
+function stageToCat(p, lean) {
+  const x = (p.x - CAT.x) / CAT.scale;
+  const y = (p.y - CAT.y) / CAT.scale;
+  const c = Math.cos(-lean);
+  const s = Math.sin(-lean);
+  return { x: x * c - y * s, y: x * s + y * c };
+}
+
+// Where the working paw is on the stage during a swat: up to the paper, down with it, back.
+function swattingPaw(lean) {
+  const swat = state.swat;
+  if (!swat) return null;
+  const rest = catToStage(CAT.pawAtRest, lean);
+  const { reachUntil, pullUntil } = SWAT;
+  const t = swat.progress;
+
+  if (t < reachUntil) {
+    const e = easeOut(t / reachUntil);
+    return {
+      x: lerp(rest.x, HOOK.x, e) - Math.sin(e * Math.PI) * 30, // a little arc on the way up
+      y: lerp(rest.y, HOOK.y, e),
+      raised: e,
+      claws: e > 0.6,
+    };
+  }
+  if (t < pullUntil || !swat.torn) {
+    return { x: HOOK.x, y: HOOK.y + paper.pull * SHEET.height, raised: 1, claws: true };
+  }
+  const e = easeInOut(clamp((t - pullUntil) / (1 - pullUntil), 0, 1));
+  return {
+    x: lerp(HOOK.x, rest.x, e),
+    y: lerp(HOOK.y + SHEET.height, rest.y, e),
+    raised: 1 - e,
+    claws: false,
+  };
+}
+
+// --- who swats when ---
+
+function press(now) {
+  state.holding = true;
+  state.swatsHeld = 0;
+  state.lastTouch = now;
+  startSwat(now, SWAT.singleMs);
+  state.nextHeldSwat = now + ZOOMIES.firstGapMs;
+}
+
+function release() {
+  state.holding = false;
+}
+
+// while held, each swat comes a little sooner than the last
+function swatWhileHeld(now) {
+  state.lastTouch = now;
+  if (now < state.nextHeldSwat) return;
+  state.swatsHeld += 1;
+  const gap = Math.max(ZOOMIES.fastestGapMs, ZOOMIES.firstGapMs * Math.pow(ZOOMIES.speedUp, state.swatsHeld));
+  startSwat(now, gap * 0.95);
+  state.nextHeldSwat = now + gap;
+}
+
+// left alone, she helps herself: a lazy swat now and then, sometimes a frenzy
+function swatOnHerOwn(now) {
+  const auto = state.auto;
+  if (reduceMotion || now - state.lastTouch < AUTOPLAY.idleMs || now < auto.next) return;
+
+  if (auto.burst > 0) {
+    startSwat(now, auto.gap * 0.95);
+    auto.burst -= 1;
+    auto.next = now + auto.gap;
+    auto.gap = Math.max(80, auto.gap * 0.86);
+    if (auto.burst === 0) auto.next = now + 1600 + Math.random() * 1600;
+  } else if (Math.random() < AUTOPLAY.burstChance) {
+    auto.burst = 10 + Math.floor(Math.random() * 18);
+    auto.gap = 240;
+  } else {
+    startSwat(now, 520);
+    auto.next = now + 1300 + Math.random() * 1700;
+  }
+}
+
+function targetExcitement() {
+  if (state.holding) return clamp(state.swatsHeld / ZOOMIES.fullAfterSwats, 0, 1);
+  return state.auto.burst > 0 ? 0.8 : 0;
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  press(performance.now());
+});
+canvas.addEventListener("pointerup", release);
+canvas.addEventListener("pointercancel", release);
+window.addEventListener("blur", release);
+window.addEventListener("keydown", (e) => {
+  if ((e.code === "Space" || e.code === "Enter") && !e.repeat) {
+    e.preventDefault();
+    press(performance.now());
+  }
+});
+window.addEventListener("keyup", (e) => {
+  if (e.code === "Space" || e.code === "Enter") release();
+});
+
+// --- drawing a frame ---
+
+function blinkAmount(now) {
+  const t = now % 4200;
+  return t < 160 ? Math.sin((t / 160) * Math.PI) : 0;
+}
+
+function catPose(now) {
+  const swing = state.swat ? Math.sin(Math.min(state.swat.progress, 1) * Math.PI) : 0;
+  const lean = -0.05 * swing - state.excite * 0.02;
+  const paw = swattingPaw(lean);
+  const head = catToStage({ x: -26, y: -214 }, lean);
+  const watching = paw || { x: STRIP.left + SHEET.width / 2, y: STRIP.tip - 40 };
+
+  return {
+    look: [clamp((watching.x - head.x) / 120, -1, 1), clamp((watching.y - head.y) / 120, -1, 1)],
+    blink: state.excite > 0.5 ? 0 : blinkAmount(now),
+    tilt: -0.08 - (paw ? 0.06 * paw.raised : 0),
+    lean,
+    excite: state.excite,
+    reach: paw && paw.raised > 0.04 ? { ...stageToCat(paw, lean), claws: paw.claws } : null,
+    tail: Math.sin(now * (0.003 + state.excite * 0.012)),
+  };
+}
+
+function drawSounds(g, now) {
+  state.sounds = state.sounds.filter((s) => now - s.bornAt < s.life);
+  for (const s of state.sounds) {
+    const t = (now - s.bornAt) / s.life;
+    // pops in a little too big, settles, drifts up and fades
+    const size = t < 0.15 ? easeOut(t / 0.15) * 1.15 : 1.15 - 0.15 * Math.min(1, (t - 0.15) / 0.2);
+    g.save();
+    g.globalAlpha = t > 0.6 ? 1 - (t - 0.6) / 0.4 : 1;
+    g.translate(s.x, s.y - t * 14);
+    g.scale(size, size);
+    drawSoundEffect(g, s.text, s.size, s.angle, s.fill);
+    g.restore();
+  }
+}
+
+function render(now) {
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  drawRoom(ctx, view, now, state.excite);
+
+  const k = view.dpr * view.scale;
+  ctx.setTransform(k, 0, 0, k, view.dpr * view.left, view.dpr * view.top);
+  drawWreath(ctx, 480, 300, 40);
+  drawHangingPaper(ctx);
+  drawRoll(ctx, state.freshRoll);
+  drawPaperPile(ctx);
+  drawMat(ctx);
+
+  ctx.save();
+  ctx.translate(CAT.x, CAT.y);
+  ctx.scale(CAT.scale, CAT.scale);
+  drawCat(ctx, catPose(now));
+  ctx.restore();
+
+  drawFallingSheets(ctx);
+  drawSounds(ctx, now);
+}
+
+function update(now, dt) {
+  if (state.holding) swatWhileHeld(now);
+  else swatOnHerOwn(now);
+  updateSwat(now);
+  updateLitter(dt);
+  state.freshRoll += (1 - state.freshRoll) * Math.min(1, dt * 6);
+  state.excite += (targetExcitement() - state.excite) * Math.min(1, dt * 4);
+}
+
+let lastFrame = performance.now();
+
+// the portfolio tells embedded pages to pause while they're scrolled out of view
+let paused = false;
+
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  update(now, dt);
+  render(now);
+  if (!paused) requestAnimationFrame(tick);
+}
+
+window.addEventListener("message", e => {
+  if (e.origin !== location.origin) return;
+  if (e.data === "lab:pause") paused = true;
+  if (e.data === "lab:play" && paused) {
+    paused = false;
+    lastFrame = performance.now();
+    requestAnimationFrame(tick);
+  }
+});
+
+if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");
+
+window.addEventListener("resize", fitToWindow);
+fitToWindow();
+// the sheets are drawn with web fonts; redraw them once the fonts arrive
+document.fonts?.ready.then(() => sheetArt.reset(view.scale * view.dpr));
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

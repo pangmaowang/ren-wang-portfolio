@@ -63,22 +63,23 @@
       </div>
       <figure class="viewer" id="viewer" aria-label="Experiment viewer">
         <div class="viewer-screen">
-          <iframe id="viewer-frame" src="lab/light-field/?embed" title="Focus pull" loading="eager"></iframe>
+          <iframe id="viewer-frame" src="lab/pixel-pets/?embed" title="Peekaboo login experiment" loading="eager" data-vw="760"></iframe>
         </div>
         <figcaption class="viewer-bar">
           <div class="viewer-tabs" role="tablist" aria-label="Choose an experiment">
-            <button type="button" role="tab" aria-selected="true" data-lab="light-field" data-title="Focus pull">Focus pull</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="bauhaus-room" data-title="Room 1919">Room 1919</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="red-chamber-snow" data-codepen="https://codepen.io/ostio/pen/wBdZeWQ" data-title="A world of glass">A world of glass</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="madagascar" data-codepen="https://codepen.io/ostio/pen/xbdeqJQ" data-title="My journey to Madagascar">My journey to Madagascar</button>
-            <button type="button" role="tab" aria-selected="false" data-lab="pixel-pets" data-codepen="https://codepen.io/ostio/pen/rambNOO" data-title="Peekaboo login" data-vw="760">Peekaboo login</button>
+            <button type="button" role="tab" aria-selected="true" data-lab="pixel-pets" data-codepen="https://codepen.io/ostio/pen/rambNOO" data-title="Peekaboo login" data-vw="760">Peekaboo login</button>
             <button type="button" role="tab" aria-selected="false" data-lab="laser-dashboard" data-codepen="https://codepen.io/ostio/pen/LEyvYpy" data-title="Spectral line" data-vw="1280">Spectral line</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="red-chamber-snow" data-codepen="https://codepen.io/ostio/pen/wBdZeWQ" data-title="A world of glass">A world of glass</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="paper-cat" data-codepen="https://codepen.io/ostio/pen/gbWNRGX" data-title="Paper Cat Flipbook">Paper Cat Flipbook</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="light-field" data-title="Focus pull">Focus pull</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="bauhaus-room" data-title="Room 1919">Room 1919</button>
+            <button type="button" role="tab" aria-selected="false" data-lab="madagascar" data-codepen="https://codepen.io/ostio/pen/xbdeqJQ" data-title="My journey to Madagascar">My journey to Madagascar</button>
             <button type="button" role="tab" aria-selected="false" data-lab="ai-shell" data-codepen="https://codepen.io/ostio/pen/gbWyOaK" data-title="Platen" data-vw="980">Platen</button>
             <button type="button" role="tab" aria-selected="false" data-lab="water-lens" data-codepen="https://codepen.io/ostio/pen/ByREaoq" data-title="Liquid glass loupe" data-vw="900">Liquid glass loupe</button>
             <button type="button" role="tab" aria-selected="false" data-lab="infinite-gallery" data-codepen="https://codepen.io/ostio/pen/QwvPWjP" data-title="Infinite poster wall">Infinite poster wall</button>
             <button type="button" role="tab" aria-selected="false" data-lab="custom-select" data-codepen="https://codepen.io/ostio/pen/yybrLeB" data-title="Zero-JS theme switcher" data-vw="900">Zero-JS theme switcher</button>
           </div>
-          <span class="viewer-links"><a class="viewer-open" id="viewer-codepen" href="#" rel="noopener" hidden>CodePen</a><a class="viewer-open" id="viewer-open" href="lab/light-field/">Open full screen</a></span>
+          <span class="viewer-links"><a class="viewer-open" id="viewer-codepen" href="https://codepen.io/ostio/pen/rambNOO" rel="noopener">CodePen</a><a class="viewer-open" id="viewer-open" href="lab/pixel-pets/">Open full screen</a></span>
         </figcaption>
       </figure>
     </section>
@@ -255,12 +256,21 @@
       </header>
       <ul class="lab-grid">
         <li class="lab-item lab-feature">
-          <div class="lab-preview"><iframe data-src="lab/bauhaus-room/?embed" title="Room 1919 preview" tabindex="-1" loading="lazy"></iframe></div>
+          <div class="lab-preview"><iframe data-src="lab/pixel-pets/?embed" title="Peekaboo login preview" tabindex="-1" loading="lazy" data-vw="760"></iframe></div>
           <div class="lab-copy">
-            <h3>Room 1919</h3>
-            <p>A bedroom modelled in three.js: tubular steel furniture, Bauhaus primaries on the walls and woven textiles, lit by low daylight through steel glazing. Drag to look around, or watch the short camera film.</p>
-            <ul class="tags" aria-label="Techniques"><li>three.js</li><li>3D modelling</li><li>PBR lighting</li></ul>
-            <div class="lab-actions"><button type="button" data-play="bauhaus-room">Play in viewer</button><a href="lab/bauhaus-room/">Open full screen</a><a href="lab/bauhaus-room/film.html">Watch the film</a></div>
+            <h3>Peekaboo login</h3>
+            <p>A pixel-art login page for a pet shop. The cat and dog peek over the form, follow your typing, cover their eyes while you enter a password, cry at errors and clap when you’re in.</p>
+            <ul class="tags" aria-label="Techniques"><li>Canvas pixel art</li><li>Form feedback</li><li>Micro-interactions</li></ul>
+            <div class="lab-actions"><button type="button" data-play="pixel-pets">Play in viewer</button><a href="lab/pixel-pets/">Open full screen</a><a href="https://codepen.io/ostio/pen/rambNOO" rel="noopener">View on CodePen</a></div>
+          </div>
+        </li>
+        <li class="lab-item lab-feature">
+          <div class="lab-preview"><iframe data-src="lab/laser-dashboard/?embed" title="Spectral line preview" tabindex="-1" loading="lazy" data-vw="1280"></iframe></div>
+          <div class="lab-copy">
+            <h3>Spectral line</h3>
+            <p>A live console for a laser spectroscopy inspection line. Parts ride a belt under the laser, each shot flashes and fills the part’s surface scan, and the emission spectrum, its spectrograph strip and periodic-table tiles update for every part. Select a part on the belt to replay it.</p>
+            <ul class="tags" aria-label="Techniques"><li>Canvas</li><li>Data visualisation</li><li>Real-time UI</li></ul>
+            <div class="lab-actions"><button type="button" data-play="laser-dashboard">Play in viewer</button><a href="lab/laser-dashboard/">Open full screen</a><a href="https://codepen.io/ostio/pen/LEyvYpy" rel="noopener">View on CodePen</a></div>
           </div>
         </li>
         <li class="lab-item lab-feature">
@@ -273,6 +283,24 @@
           </div>
         </li>
         <li class="lab-item lab-feature">
+          <div class="lab-preview"><iframe data-src="lab/paper-cat/?embed" title="Paper Cat Flipbook preview" tabindex="-1" loading="lazy"></iframe></div>
+          <div class="lab-copy">
+            <h3>Paper Cat Flipbook</h3>
+            <p>My cat pulls the toilet paper off the roll every day, so for Christmas the roll became a flipbook. Every sheet carries one hand-drawn frame: a snowflake lands on a nose, a sneeze knocks a Santa hat loose, and a greeting writes itself out a letter at a time. Tap to swat once; hold and she gets the zoomies, the sheets flip faster and the panel turns into a manga page.</p>
+            <ul class="tags" aria-label="Techniques"><li>Canvas 2D</li><li>Flipbook animation</li><li>Manga inking</li></ul>
+            <div class="lab-actions"><button type="button" data-play="paper-cat">Play in viewer</button><a href="lab/paper-cat/">Open full screen</a><a href="https://codepen.io/ostio/pen/gbWNRGX" rel="noopener">View on CodePen</a></div>
+          </div>
+        </li>
+        <li class="lab-item lab-feature">
+          <div class="lab-preview"><iframe data-src="lab/bauhaus-room/?embed" title="Room 1919 preview" tabindex="-1" loading="lazy"></iframe></div>
+          <div class="lab-copy">
+            <h3>Room 1919</h3>
+            <p>A bedroom modelled in three.js: tubular steel furniture, Bauhaus primaries on the walls and woven textiles, lit by low daylight through steel glazing. Drag to look around, or watch the short camera film.</p>
+            <ul class="tags" aria-label="Techniques"><li>three.js</li><li>3D modelling</li><li>PBR lighting</li></ul>
+            <div class="lab-actions"><button type="button" data-play="bauhaus-room">Play in viewer</button><a href="lab/bauhaus-room/">Open full screen</a><a href="lab/bauhaus-room/film.html">Watch the film</a></div>
+          </div>
+        </li>
+        <li class="lab-item">
           <div class="lab-preview"><iframe data-src="lab/madagascar/?embed" title="My journey to Madagascar preview" tabindex="-1" loading="lazy"></iframe></div>
           <div class="lab-copy">
             <h3>My journey to Madagascar</h3>
@@ -282,30 +310,12 @@
           </div>
         </li>
         <li class="lab-item">
-          <div class="lab-preview"><iframe data-src="lab/pixel-pets/?embed" title="Peekaboo login preview" tabindex="-1" loading="lazy" data-vw="760"></iframe></div>
-          <div class="lab-copy">
-            <h3>Peekaboo login</h3>
-            <p>A pixel-art login page for a pet shop. The cat and dog peek over the form, follow your typing, cover their eyes while you enter a password, cry at errors and clap when you’re in.</p>
-            <ul class="tags" aria-label="Techniques"><li>Canvas pixel art</li><li>Form feedback</li><li>Micro-interactions</li></ul>
-            <div class="lab-actions"><button type="button" data-play="pixel-pets">Play in viewer</button><a href="lab/pixel-pets/">Open full screen</a><a href="https://codepen.io/ostio/pen/rambNOO" rel="noopener">View on CodePen</a></div>
-          </div>
-        </li>
-        <li class="lab-item">
           <div class="lab-preview"><iframe data-src="lab/ai-shell/?embed" title="Platen preview" tabindex="-1" loading="lazy" data-vw="980"></iframe></div>
           <div class="lab-copy">
             <h3>Platen</h3>
             <p>An AI coding assistant printed onto continuous-form paper. Replies feed out line by line, the print head follows your typing, tool calls land as rubber stamps in the margin and diffs come out in red and blue ink.</p>
             <ul class="tags" aria-label="Techniques"><li>Streaming UI</li><li>Keyboard-first</li><li>Interaction design</li></ul>
             <div class="lab-actions"><button type="button" data-play="ai-shell">Play in viewer</button><a href="lab/ai-shell/">Open full screen</a><a href="https://codepen.io/ostio/pen/gbWyOaK" rel="noopener">View on CodePen</a></div>
-          </div>
-        </li>
-        <li class="lab-item lab-feature">
-          <div class="lab-preview"><iframe data-src="lab/laser-dashboard/?embed" title="Spectral line preview" tabindex="-1" loading="lazy" data-vw="1280"></iframe></div>
-          <div class="lab-copy">
-            <h3>Spectral line</h3>
-            <p>A live console for a laser spectroscopy inspection line. Parts ride a belt under the laser, each shot flashes and fills the part’s surface scan, and the emission spectrum, its spectrograph strip and periodic-table tiles update for every part. Select a part on the belt to replay it.</p>
-            <ul class="tags" aria-label="Techniques"><li>Canvas</li><li>Data visualisation</li><li>Real-time UI</li></ul>
-            <div class="lab-actions"><button type="button" data-play="laser-dashboard">Play in viewer</button><a href="lab/laser-dashboard/">Open full screen</a><a href="https://codepen.io/ostio/pen/LEyvYpy" rel="noopener">View on CodePen</a></div>
           </div>
         </li>
         <li class="lab-item">
