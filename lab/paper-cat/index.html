@@ -130,12 +130,14 @@ body {
 // Everything in the scene is laid out on a 600 x 900 stage, scaled to fit the window.
 const STAGE = { width: 600, height: 900, floor: 820 };
 
-const SHEET = { width: 140, height: 120 };
+// a sheet as it hangs on the stage, and the units its drawing is made in
+const SHEET = { width: 180, height: 154 };
+const ART = { width: 140, height: 120 };
 
 const ROLL = {
-  x: 210,
+  x: 200,
   y: 120,
-  halfLength: 84,
+  halfLength: 106,
   fullRadius: 58,
   emptyRadius: 30,
   sheetsPerRoll: 240,
@@ -154,7 +156,7 @@ const CAT = {
 };
 
 // where the paw catches the paper
-const HOOK = { x: 272, y: STRIP.tip - 2 };
+const HOOK = { x: STRIP.left + SHEET.width - 12, y: STRIP.tip - 2 };
 
 const SWAT = {
   // a swat is split into reaching up, pulling down and letting go, as fractions of its time
@@ -251,7 +253,7 @@ function withAlpha(hex, alpha) {
 //   look     [x, y] where the pupils point
 //   mouth    w | smile | o | open | wide
 //   tilt, squash   for the head
-//   flake    [x, y] a snowflake, in sheet units
+//   flake    [x, y] a snowflake, in the drawing's units (ART)
 //   hat      { y, x, tilt } a Santa hat; y = 52 sits on the head
 //   caption  a word beside the face;  sneeze  the burst of a sneeze
 //   blush, wrinkle, heart, sparkle
@@ -310,7 +312,7 @@ function buildStory() {
   return story;
 }
 
-// Draws one sheet's picture in sheet units (140 x 120) on a transparent background.
+// Draws one sheet's picture in its own units (ART, 140 x 120) on a transparent background.
 // The variant changes the small wobbles, so neighbouring sheets look drawn by hand.
 function drawSheetArt(g, frameIndex, variant) {
   const frame = STORY[frameIndex];
@@ -350,13 +352,13 @@ function drawSheetArt(g, frameIndex, variant) {
   // a page number, like a real flipbook
   g.fillStyle = withAlpha(COLORS.pencil, 0.4);
   g.font = `11px ${FONTS.hand}`;
-  g.fillText(String(frameIndex + 1), SHEET.width - 15, SHEET.height - 8);
+  g.fillText(String(frameIndex + 1), ART.width - 15, ART.height - 8);
 }
 
 function drawQuilting(g) {
   g.fillStyle = "rgba(170, 150, 120, 0.12)";
-  for (let y = 10; y < SHEET.height; y += 14) {
-    for (let x = (y / 14) % 2 ? 10 : 17; x < SHEET.width; x += 14) {
+  for (let y = 10; y < ART.height; y += 14) {
+    for (let x = (y / 14) % 2 ? 10 : 17; x < ART.width; x += 14) {
       circle(g, x, y, 1.1);
       g.fill();
     }
@@ -1289,7 +1291,7 @@ const sheetArt = {
     img.width = Math.ceil(SHEET.width * k);
     img.height = Math.ceil(SHEET.height * k);
     const g = img.getContext("2d");
-    g.scale(k, k);
+    g.scale((k * SHEET.width) / ART.width, (k * SHEET.height) / ART.height);
     drawSheetArt(g, frame, variant);
     return img;
   },
@@ -1467,7 +1469,7 @@ function drawPaperPile(g) {
   for (const s of backToFront) {
     g.save();
     g.translate(s.x, s.y);
-    g.scale(0.62, 0.3); // lying flat on the floor
+    g.scale(0.52, 0.25); // lying flat on the floor
     g.rotate(s.angle);
     g.fillStyle = "rgba(0, 0, 0, 0.18)";
     g.fillRect(-SHEET.width / 2 + 4, -SHEET.height / 2 + 6, SHEET.width, SHEET.height);
