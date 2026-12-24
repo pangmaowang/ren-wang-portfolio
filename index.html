@@ -25,7 +25,7 @@
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://pangmaowang.github.io/ren-wang-portfolio/#ren", "name": "Ren Wang", "url": "https://pangmaowang.github.io/ren-wang-portfolio/", "jobTitle": "Frontend & Full-stack Engineer", "description": "Frontend and full-stack engineer building web interfaces for physical products, software platforms, and AI-assisted engineering workflows.", "knowsAbout": ["Frontend engineering", "React", "Vue", "TypeScript", "UI platforms", "LLM developer tooling", "WebGL", "Creative coding"], "sameAs": ["https://www.linkedin.com/in/ren-wang-081984111/"]}, {"@type": "WebSite", "@id": "https://pangmaowang.github.io/ren-wang-portfolio/#site", "url": "https://pangmaowang.github.io/ren-wang-portfolio/", "name": "Ren Wang", "author": {"@id": "https://pangmaowang.github.io/ren-wang-portfolio/#ren"}}]}</script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=lab-6">
+  <link rel="stylesheet" href="style.css?v=lab-7">
   <script src="site.js?v=lab-4" defer></script>
 </head>
 <body>
@@ -87,7 +87,7 @@
     <section class="work frame" id="work" aria-labelledby="work-title">
       <header class="section-heading">
         <h2 id="work-title">Selected work</h2>
-        <p>Four projects across laser hardware, frontend platforms, AI developer tooling, and cloud consoles.</p>
+        <p>Five projects across laser hardware, frontend platforms, AI developer tooling, cloud consoles, and a local AI agent.</p>
       </header>
 
       <article class="project" id="laser" data-band="0" style="--band: var(--b0)" aria-labelledby="laser-title">
@@ -245,6 +245,61 @@
               <path d="M388 162 H430 M388 196 H420" class="hit"/>
             </g>
           </svg>
+        </figure>
+      </article>
+
+      <article class="project project-shots" id="job-agent" data-band="4" style="--band: var(--b4)" aria-labelledby="job-agent-title">
+        <div class="project-copy">
+          <p class="organization">Personal project, open source</p>
+          <h3 id="job-agent-title">Job Agent</h3>
+          <p class="summary">A job-search assistant that runs a 9B model on a Mac mini. It reads application emails, keeps track of interviews, answers questions about them, and drafts replies. Code checks every judgement against the original email, and nothing is sent without a person.</p>
+          <dl class="outcomes">
+            <div><dt>56/60</dt><dd>held-out real emails with every field right</dd></div>
+            <div><dt>2–3 s</dt><dd>to read one email, on the Mac itself</dd></div>
+          </dl>
+          <ul class="tags" aria-label="Technologies"><li>LangGraph</li><li>Local LLM</li><li>Evaluation</li><li>Python</li><li>FastAPI</li></ul>
+          <p class="project-links"><a class="text-link" href="https://github.com/pangmaowang/job-agent" rel="noopener">Code and results on GitHub</a></p>
+        </div>
+        <figure class="project-art" aria-hidden="true">
+          <svg viewBox="0 0 560 320">
+            <g>
+              <rect x="28" y="54" width="112" height="100" rx="4" class="panel"/>
+              <text x="42" y="77" class="label">Inbox</text>
+              <rect x="42" y="90" width="38" height="26" rx="4" class="mail"/>
+              <path d="M44 93 L61 106 L78 93" class="mail-flap"/>
+              <path d="M90 97 H124 M90 110 H114 M44 134 H122" class="code"/>
+            </g>
+            <path d="M146 104 H170" class="route flow"/><path d="M166 98 L174 104 L166 110" class="route-head"/>
+            <g>
+              <rect x="180" y="54" width="116" height="100" rx="6" class="panel local-box"/>
+              <text x="194" y="77" class="label">Qwen 9B</text>
+              <path d="M194 97 H278 M194 134 H262" class="code"/>
+              <path d="M194 115 H252" class="quote"/>
+            </g>
+            <path d="M302 104 H326" class="route flow"/><path d="M322 98 L330 104 L322 110" class="route-head"/>
+            <g>
+              <rect x="336" y="54" width="92" height="100" rx="4" class="panel"/>
+              <text x="350" y="77" class="label">Checks</text>
+              <path d="M350 97 l5 5 l9 -11 M350 116 l5 5 l9 -11 M350 135 l5 5 l9 -11" class="tick"/>
+              <path d="M374 97 H412 M374 116 H404 M374 135 H410" class="code"/>
+            </g>
+            <path d="M434 92 C446 92 442 74 454 74" class="route flow"/>
+            <path d="M434 116 C446 116 442 134 454 134" class="route flow"/>
+            <rect x="456" y="56" width="80" height="36" rx="4" class="panel"/><circle cx="470" cy="74" r="4.500" class="ok-dot"/><text x="481" y="78" class="label small">Record</text>
+            <rect x="456" y="116" width="80" height="36" rx="4" class="panel"/><circle cx="470" cy="134" r="4.500" class="you-dot"/><text x="481" y="138" class="label small">You</text>
+            <path d="M28 186 H536" class="rule"/>
+            <text x="28" y="212" class="small">Open questions</text>
+            <rect x="28" y="224" width="134" height="52" rx="4" class="panel"/><text x="42" y="255" class="label small">Your own facts</text>
+            <path d="M168 250 H206" class="route flow"/><path d="M202 244 L210 250 L202 256" class="route-head"/>
+            <rect x="216" y="224" width="134" height="52" rx="6" class="panel big-box"/><text x="230" y="247" class="label small">Large model</text><text x="230" y="264" class="small">optional</text>
+            <path d="M356 250 H394" class="route flow"/><path d="M390 244 L398 250 L390 256" class="route-head"/>
+            <rect x="404" y="224" width="132" height="52" rx="4" class="panel"/><circle cx="420" cy="250" r="4.500" class="you-dot"/><text x="432" y="255" class="label small">You confirm</text>
+          </svg>
+        </figure>
+        <figure class="shots">
+          <img src="work/job-agent/dashboard.jpg" width="1500" height="966" loading="lazy" alt="Job Agent dashboard: 8 applications, 5 replies, a chart of applications per day and the next interview">
+          <img src="work/job-agent/ask.jpg" width="1500" height="644" loading="lazy" alt="A question about upcoming interviews, answered in a sentence and a table with times, places and links to the emails">
+          <figcaption>The dashboard, and an answer to “Which interviews do I have, when and where?” All data shown is synthetic.</figcaption>
         </figure>
       </article>
     </section>

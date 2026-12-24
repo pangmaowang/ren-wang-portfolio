@@ -20,6 +20,7 @@
   --b1: #6fe3a1;
   --b2: #7da6ff;
   --b3: #c09bff;
+  --b4: #ffd84a;
   --band: var(--text);
   --sans: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
   --header: 64px;
@@ -190,6 +191,26 @@ nav a:hover { color: var(--text); }
 .query-text { stroke: var(--b3); stroke-width: 4; stroke-linecap: round; opacity: .8; }
 .hit { stroke: color-mix(in srgb, var(--b3) 75%, #4a525a); stroke-width: 5; stroke-linecap: round; }
 
+/* job agent */
+.mail { fill: color-mix(in srgb, var(--b4) 85%, #4a3c00); }
+.mail-flap { stroke: var(--table); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.project-art .local-box { stroke: var(--b4); fill: color-mix(in srgb, var(--b4) 8%, var(--table)); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--b4) 22%, transparent)); }
+.project-art .big-box { stroke: var(--b2); stroke-dasharray: 5 4; fill: color-mix(in srgb, var(--b2) 8%, var(--table)); }
+.quote { stroke: var(--b4); stroke-width: 5; stroke-linecap: round; }
+.tick { stroke: var(--b4); stroke-width: 2.25; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ok-dot { fill: var(--b1); }
+.you-dot { fill: var(--b4); }
+.project-links { margin: 24px 0 0; }
+.shots { grid-column: 1 / -1; display: grid; grid-template-columns: 7fr 5fr; gap: 16px; align-items: start; margin: 0; }
+.shots img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+/* The answer is cropped to the height of the dashboard so its text stays readable */
+.shots img:last-of-type { height: 0; min-height: 100%; object-fit: cover; object-position: left top; }
+.shots figcaption { grid-column: 1 / -1; color: var(--muted); font-size: .875rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .flow { stroke-dasharray: 6 5; animation: flow 1.6s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -22; } }
+}
+
 /* Lab */
 .lab { padding: 96px 0 104px; border-top: 1px solid var(--line); }
 .lab-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; }
@@ -241,6 +262,8 @@ iframe.scaled { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
   .section-heading { margin-bottom: 32px; }
   .project { padding: 40px 0 40px 20px; }
   .project::before { top: 40px; }
+  .shots { grid-template-columns: 1fr; }
+  .shots img:last-of-type { aspect-ratio: 1; height: auto; min-height: 0; }
   .lab-grid { grid-template-columns: 1fr; gap: 48px; }
   .contact { padding: 72px 0; }
 }
